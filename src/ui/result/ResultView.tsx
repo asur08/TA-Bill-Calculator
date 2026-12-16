@@ -75,6 +75,10 @@ export function ResultView({ claim, result, showActions = true }: { claim: Claim
             Download PDF keeps a digital copy of the bill: in the print window, choose "Save as PDF" as the printer (Chrome remembers it next time).
             Download the .tabill file and give it to the accounts section with the printed bill; they open it on the Checker tab to check the bill.
           </p>
+          <p className="hint">
+            The bill prints without the browser's own header and footer. If the print window still shows a date and web address at the top and bottom of the page,
+            untick "Headers and footers" under "More settings" and set "Margins" to "Default".
+          </p>
           <div className="actions">
             <button type="button" className="primary" onClick={() => printBill(claim)}>Print</button>
             <button type="button" onClick={() => printBill(claim)}>Download PDF</button>

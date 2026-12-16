@@ -121,6 +121,11 @@ describe('print and download', () => {
     expect(screen.getByText(/choose "Save as PDF"/)).toBeInTheDocument()
   })
 
+  test('tells the officer what to do if their browser still prints a date and web address on the page', () => {
+    view(test1Claim())
+    expect(screen.getByText(/still shows a date and web address.*untick "Headers and footers".*"Margins" to "Default"/)).toBeInTheDocument()
+  })
+
   test('Print uses the same name, in case the officer saves the PDF from there', async () => {
     let titleWhilePrinting = ''
     vi.spyOn(window, 'print').mockImplementation(() => { titleWhilePrinting = document.title })

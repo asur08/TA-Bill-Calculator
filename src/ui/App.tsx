@@ -37,7 +37,7 @@ export default function App() {
   }
 
   const startNew = () => {
-    if (!window.confirm('Start a new claim? The journeys, hotel stays and other items will be cleared. Your own details are kept.')) return
+    if (!window.confirm('Start a new claim? Everything in the form will be cleared, including the officer details. This cannot be undone.')) return
     resetClaim()
     setShowAll(false)
   }
@@ -61,7 +61,7 @@ export default function App() {
             <div className="toolbar">
               <button type="button" onClick={startNew}>Start new claim</button>
             </div>
-            <OfficerForm claim={claim} onChange={setClaim} errors={errors} showAll={showAll} />
+            <OfficerForm key={claim.claimId} claim={claim} onChange={setClaim} errors={errors} showAll={showAll} />
             <div className="actions">
               <button type="button" className="primary" onClick={workOut}>Work out the bill</button>
             </div>

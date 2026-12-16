@@ -65,24 +65,49 @@ describe('draft', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('')
   })
 
-  test('start a new claim clears the journeys and gives a new claim ID, but keeps the officer\'s own details', async () => {
+  test('start a new claim erases everything in the form, the officer\'s details too, and gives a new claim ID', async () => {
     const user = userEvent.setup()
     localStorage.setItem('ta.draft', JSON.stringify(test1Claim()))
     render(<App />)
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     await user.click(screen.getByRole('button', { name: 'Start new claim' }))
     expect(screen.getAllByLabelText('From')).toHaveLength(2)
+    expect(screen.getByLabelText('Name')).toHaveValue('Test Officer')
+    expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/everything in the form will be cleared/i))
     confirm.mockReturnValue(true)
     await user.click(screen.getByRole('button', { name: 'Start new claim' }))
     expect(screen.queryAllByLabelText('From')).toHaveLength(0)
     expect(screen.queryAllByLabelText('Hotel name')).toHaveLength(0)
-    expect(screen.getByLabelText('Name')).toHaveValue('Test Officer')
-    expect(screen.getByLabelText('Employee ID (optional)')).toHaveValue('E1001')
-    expect(screen.getByLabelText('Pay level')).toHaveValue('7')
+    expect(screen.getByLabelText('Name')).toHaveValue('')
+    expect(screen.getByLabelText('Designation')).toHaveValue('')
+    expect(screen.getByLabelText('Employee ID (optional)')).toHaveValue('')
+    expect(screen.getByLabelText('Headquarters')).toHaveValue('')
     const saved = JSON.parse(localStorage.getItem('ta.draft')!)
     expect(saved.journeys).toEqual([])
+    expect(saved.officer).toEqual({ name: '', designation: '', employeeId: '', payLevel: 7, basicPay: 0, headquarters: '' })
     expect(saved.claimId).not.toBe('TA-TEST-0001')
     confirm.mockRestore()
+  })
+
+  test('a designation typed under "Other", money and km boxes are all empty after a new claim', async () => {
+    const user = userEvent.setup()
+    const c = test1Claim()
+    c.officer.designation = 'Superintendent'
+    c.other = { ...c.other, advance: 300000, purpose: 'Audit' }
+    c.journeys[0] = { ...c.journeys[0], mode: 'road', travelClass: 'ownCar', km: 120, farePaid: 150000 }
+    localStorage.setItem('ta.draft', JSON.stringify(c))
+    render(<App />)
+    expect(screen.getByLabelText('Designation (type it)')).toHaveValue('Superintendent')
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    await user.click(screen.getByRole('button', { name: 'Start new claim' }))
+    expect(screen.queryByLabelText('Designation (type it)')).toBeNull()
+    expect(screen.getByLabelText('Advance taken (Rs)')).toHaveValue('')
+    expect(screen.getByLabelText('Purpose of the journey')).toHaveValue('')
+    // a journey added afterwards starts blank: no km or fare left over from the old claim
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    expect(screen.getByLabelText('Fare paid (Rs)')).toHaveValue('')
+    expect(screen.getByLabelText('Scheduled departure')).toHaveValue('')
+    vi.restoreAllMocks()
   })
 })
 

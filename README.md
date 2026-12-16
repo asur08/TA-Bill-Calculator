@@ -17,7 +17,9 @@ browser's own storage (IndexedDB) on that computer.
    (travel by air, rail and road; food, accommodation and local taxi; totals, claimed and allowed), then each amount
    line by line with its reason and rule, and the documents to attach. Warnings are shown on screen only, not printed.
    The printout has no QR code and no browser header or footer: only the page number, at the bottom right (the page
-   has no top or bottom margin, so the browser has no room for its date, title and web address). **Download PDF** keeps a digital copy:
+   has no top or bottom margin, so the browser has no room for its date, title and web address). (Checked in Chrome's own print engine: the earlier 12 mm margins printed the date, title and web address; the current
+   page setup prints none. A browser tab left open from before the change keeps the old page: reload it.) **Start new claim**
+   erases everything in the form, the officer's details too. **Download PDF** keeps a digital copy:
    it opens the print window with the file already named "TA Bill - <officer> - <first day of tour>"; choose "Save as
    PDF" as the printer (Chrome remembers it). Download the `.tabill` file and give it to the accounts section with the
    printed bill.

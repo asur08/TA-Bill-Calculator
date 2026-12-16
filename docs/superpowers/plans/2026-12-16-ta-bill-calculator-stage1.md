@@ -682,3 +682,15 @@ paper.
 20. "Download PDF" (asked by the office, who chose this over a PDF made inside the app): it opens the print window with
     the page titled "TA Bill - <officer> - <first day>", so "Save as PDF" names the file; the title is put back after.
     A web page cannot pick the "Save as PDF" printer itself, so the officer chooses it once.
+
+## Start new claim erases everything; browser header and footer re-checked
+
+Asked by the office: "Start new claim" must erase the previous data. It used to keep the officer's name, designation, pay
+and headquarters (an earlier ruling of mine); it now clears all of them, the confirm message says so, and the form is
+keyed on the claim ID so no typed text survives inside a box (for example the "Other" designation box).
+
+21. Browser header and footer: reproduced in Chrome's own print engine (default print settings). The old 12 mm margins
+    printed date, title and web address; the current page setup (no top or bottom margin, own page number in the right
+    margin) prints none, on the real bill too. A guard test pins the page rule. A tab left open before the change keeps
+    the old page, which is the most likely reason it was still seen. A tip on the result screen covers other browsers
+    and print windows set to custom margins.
