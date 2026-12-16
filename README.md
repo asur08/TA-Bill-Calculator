@@ -41,6 +41,13 @@ booked through Balmer Lawrie, Ashok Travels or IRCTC.
 A Level 5 or below flight that *was* allowed in advance is paid in full in economy; business or club class is paid at
 the economy fare the officer enters.
 
+## On the web
+
+The app is published with GitHub Pages at **https://asur08.github.io/TA-Bill-Calculator/**. Every change to `main` is
+tested and published by [`.github/workflows/pages.yml`](.github/workflows/pages.yml); if any test fails, nothing is
+published and the last good version stays up. It is still only static files: no login, no server, nothing sent anywhere.
+Each computer keeps its own draft, settings and register (in the browser), so the register is per computer.
+
 ## Running it
 
 Developed and tested on Node.js 22.
