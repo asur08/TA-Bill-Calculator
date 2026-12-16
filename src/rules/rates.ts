@@ -90,6 +90,9 @@ export const AUTHORISED_AIR_AGENTS = {
   names: ['Balmer Lawrie', 'Ashok Travels', 'IRCTC'],
 }
 
+/** OM para 2 E(ii) and E(iii): Level 8 and below may self-certify hotel and local travel claims; Level 9 and above need bills. */
+export const SELF_CERTIFY_MAX_LEVEL = 8
+
 /** OM para 2 E(ii): Class X cities, Level 8 and below, Rs 1000 a day on bills only. TO CONFIRM. */
 export const X_CLASS_HOTEL = {
   toConfirm: true,

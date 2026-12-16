@@ -1,0 +1,78 @@
+/** Hotel: the amount paid, up to the daily limit, night by night (OM para 2 E(i), E(ii)). */
+import { addDays, daysBetween, formatDate, type LocalDate } from './datetime'
+import { formatRupees, scale } from './money'
+import { getDailyRates, RATE_SCHEDULES, SELF_CERTIFY_MAX_LEVEL, X_CLASS_HOTEL, type RateSchedule } from './rates'
+import { isXClassCity, type Settings } from './settings'
+import type { Claim, HotelStay, LineResult } from './types'
+
+function nightsOf(stay: HotelStay): LocalDate[] {
+  const n = Math.max(0, daysBetween(stay.checkIn, stay.checkOut))
+  return Array.from({ length: n }, (_, i) => addDays(stay.checkIn, i))
+}
+
+export function hotelLines(
+  claim: Claim,
+  settings: Settings,
+  schedules: RateSchedule[] = RATE_SCHEDULES,
+): LineResult[] {
+  const level = claim.officer.payLevel
+  const free = claim.other.freeMealsAndStay
+
+  return claim.hotelStays.map((stay) => {
+    const gst = stay.gstPaid ?? 0
+    const base = {
+      id: `hotel:${stay.id}`,
+      category: 'hotel' as const,
+      date: stay.checkIn,
+      label: `Hotel ${stay.hotelName}, ${stay.city} (${formatDate(stay.checkIn)} to ${formatDate(stay.checkOut)})`,
+      claimed: stay.amountPaid + gst,
+    }
+
+    if (free) {
+      return {
+        ...base, allowed: 0, ruleId: 'FREE_BOARD',
+        reason: `Free meals and stay were provided, so no hotel amount (${formatRupees(base.claimed)} claimed)`,
+      } satisfies LineResult
+    }
+
+    // The night's limit: the normal limit, or the X-class ceiling when that is higher.
+    const xClassApplies =
+      settings.xClass.enabled && level <= X_CLASS_HOTEL.maxLevel && stay.billAttached && isXClassCity(stay.city, settings)
+    let usedX = false
+    const limits = nightsOf(stay).map((night) => {
+      const rates = getDailyRates(level, night, schedules)
+      if (!xClassApplies) return rates.hotel
+      const x = settings.xClass.applyMultiplier ? scale(X_CLASS_HOTEL.baseLimit, rates.multiplier) : X_CLASS_HOTEL.baseLimit
+      if (x > rates.hotel) { usedX = true; return x }
+      return rates.hotel
+    })
+    const limitTotal = limits.reduce((a, b) => a + b, 0)
+    const n = limits.length
+    const limitText =
+      n === 0
+        ? 'No nights (check-out is not after check-in)'
+        : new Set(limits).size === 1
+          ? `${n} night${n > 1 ? 's' : ''} × ${usedX ? 'X-class city limit' : 'limit'} ${formatRupees(limits[0])} = ${formatRupees(limitTotal)}`
+          : `${n} nights, limits ${limits.map(formatRupees).join(' + ')} = ${formatRupees(limitTotal)}`
+
+    if (level > SELF_CERTIFY_MAX_LEVEL && !stay.billAttached) {
+      return {
+        ...base, allowed: 0, ruleId: 'HOTEL_BILL_L9',
+        reason: `Level 9 and above must attach the hotel bill and none is attached, so nothing is allowed (${limitText})`,
+      } satisfies LineResult
+    }
+
+    const room = Math.min(stay.amountPaid, limitTotal)
+    const gstAllowed = settings.hotelGstOnTop && stay.billAttached ? gst : 0
+    const note = stay.billAttached
+      ? 'bill attached'
+      : level <= SELF_CERTIFY_MAX_LEVEL ? 'Level 8 and below may self-certify' : ''
+    let reason = `${limitText}; paid ${formatRupees(stay.amountPaid)} → ${formatRupees(room)}`
+    if (gstAllowed > 0) reason += ` + GST ${formatRupees(gstAllowed)} (allowed on top of the limit, to be confirmed)`
+    else if (gst > 0 && !stay.billAttached) reason += `; GST ${formatRupees(gst)} not allowed without a bill`
+    else if (gst > 0) reason += `; GST ${formatRupees(gst)} not allowed (setting is off)`
+    if (note) reason += ` (${note})`
+
+    return { ...base, allowed: room + gstAllowed, ruleId: usedX ? 'HOTEL_XCITY' : 'HOTEL_LIMIT', reason } satisfies LineResult
+  })
+}
