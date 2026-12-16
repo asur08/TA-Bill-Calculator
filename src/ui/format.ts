@@ -1,6 +1,6 @@
 import { rupeesToPaise, type Paise } from '../rules'
 
-/** Paise as the text for a rupee box: 240000 → '2400', 28125 → '281.25', 0 → ''. */
+/** Paise as the text for a rupee box: 35000 → '350', 12345 → '123.45', 0 → ''. */
 export function rupeesText(p: Paise): string {
   return p === 0 ? '' : String(p / 100)
 }
