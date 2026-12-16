@@ -120,7 +120,7 @@ describe('agents, X-class and settings', () => {
     expect(isXClassCity('', DEFAULT_SETTINGS)).toBe(false)
   })
   test('default settings', () => {
-    expect(DEFAULT_SETTINGS).toMatchObject({ roundTotal: true, qrMaxVersion: 25, hotelGstOnTop: true })
+    expect(DEFAULT_SETTINGS).toMatchObject({ roundTotal: true, qrMaxVersion: 30, hotelGstOnTop: true })
     expect(DEFAULT_SETTINGS.xClass).toMatchObject({ enabled: true, applyMultiplier: false })
     expect(DEFAULT_SETTINGS.xClass.cities.length).toBeGreaterThan(5)
   })

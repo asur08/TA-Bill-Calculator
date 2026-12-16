@@ -18,7 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
     applyMultiplier: X_CLASS_HOTEL.defaultApplyMultiplier,
     cities: [...X_CLASS_HOTEL.defaultCities],
   },
-  qrMaxVersion: 25,
+  qrMaxVersion: 30,
   hotelGstOnTop: true,
 }
 
