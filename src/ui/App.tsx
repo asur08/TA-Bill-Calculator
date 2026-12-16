@@ -1,8 +1,10 @@
-import { useState, type ChangeEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
 import { decodeBill } from '../codec/codec'
+import { openRegister } from '../register/register'
 import { calculateClaim, validateClaim } from '../rules'
 import { CheckerScreen } from './checker/CheckerScreen'
 import { OfficerForm } from './officer/OfficerForm'
+import { RegisterScreen } from './register/RegisterScreen'
 import { ResultScreen } from './result/ResultScreen'
 import { decodeFailureMessage } from './messages'
 import { readText } from './readText'
@@ -31,6 +33,8 @@ export default function App() {
   const [route, navigate] = useHashRoute()
   const [claim, setClaim, resetClaim] = useDraft()
   const [settings] = useSettings()
+  const register = useMemo(() => openRegister(), [])
+  useEffect(() => () => register.close(), [register])
   const [showAll, setShowAll] = useState(false)
   const [loadError, setLoadError] = useState('')
 
@@ -101,8 +105,8 @@ export default function App() {
           </section>
         )}
         {route === 'result' && <ResultScreen claim={claim} settings={settings} />}
-        {route === 'checker' && <CheckerScreen settings={settings} />}
-        {route === 'register' && <Placeholder title="Register"><p>Bills passed in this browser.</p></Placeholder>}
+        {route === 'checker' && <CheckerScreen settings={settings} register={register} />}
+        {route === 'register' && <RegisterScreen register={register} />}
         {route === 'settings' && <Placeholder title="Settings"><p>Office settings.</p></Placeholder>}
       </main>
     </div>

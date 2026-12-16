@@ -7,6 +7,11 @@ export function todayLocal(now: Date = new Date()): LocalDate {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
+/** Now on the device clock as YYYY-MM-DDTHH:mm. */
+export function nowLocal(now: Date = new Date()): string {
+  return `${todayLocal(now)}T${pad(now.getHours())}:${pad(now.getMinutes())}`
+}
+
 function randomSuffix(len: number): string {
   let out = ''
   while (out.length < len) out += Math.floor(Math.random() * 36 ** 4).toString(36).padStart(4, '0')

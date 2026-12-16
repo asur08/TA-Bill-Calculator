@@ -9,7 +9,7 @@ export {
   rupeesToPaise, formatRupees, roundToRupee,
 } from './money'
 export {
-  formatDate, isLocalDate, isLocalDateTime, addDays, daysBetween, dateOf, toMinutes,
+  formatDate, formatDateTime, isLocalDate, isLocalDateTime, addDays, daysBetween, dateOf, toMinutes,
 } from './datetime'
 export {
   RATES_VERSION, EARLIEST_RATE_DATE, getDailyRates, getEntitlement, X_CLASS_HOTEL,

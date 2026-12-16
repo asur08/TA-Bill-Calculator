@@ -1,0 +1,54 @@
+import { describe, expect, test } from 'vitest'
+import { entryFrom, type RegisterEntry } from './entry'
+import { findRegisterOverlaps } from './overlap'
+import { calculateClaim, DEFAULT_SETTINGS } from '../rules'
+import { journey, makeClaim, test1Claim } from '../rules/fixtures'
+import type { Claim } from '../rules'
+
+const entryOf = (c: Claim): RegisterEntry => entryFrom(c, calculateClaim(c, DEFAULT_SETTINGS), '2026-02-01T09:00')
+const tour = (claimId: string, from: string, to: string, employeeId = 'E1001'): Claim =>
+  makeClaim({ claimId, officer: { employeeId }, journeys: [journey({ id: `j-${claimId}`, departure: from, arrival: to })] })
+
+describe('findRegisterOverlaps (same officer, overlapping tour times, another bill)', () => {
+  const saved = [entryOf(tour('A', '2026-01-18T14:00', '2026-01-20T10:00'))]
+
+  test('overlapping tour of the same officer is found', () => {
+    const found = findRegisterOverlaps(saved, entryOf(tour('B', '2026-01-19T09:00', '2026-01-21T09:00')))
+    expect(found.map((e) => e.claimId)).toEqual(['A'])
+  })
+
+  test('the same dates for a different officer are fine', () => {
+    expect(findRegisterOverlaps(saved, entryOf(tour('B', '2026-01-19T09:00', '2026-01-21T09:00', 'E2002')))).toEqual([])
+  })
+
+  test('touching end to start is not an overlap (ends 20.01 10:00, starts 20.01 10:00)', () => {
+    expect(findRegisterOverlaps(saved, entryOf(tour('B', '2026-01-20T10:00', '2026-01-21T09:00')))).toEqual([])
+    expect(findRegisterOverlaps(saved, entryOf(tour('C', '2026-01-17T10:00', '2026-01-18T14:00')))).toEqual([])
+  })
+
+  test('one minute of overlap counts', () => {
+    expect(findRegisterOverlaps(saved, entryOf(tour('B', '2026-01-20T09:59', '2026-01-21T09:00')))).toHaveLength(1)
+  })
+
+  test('a tour completely inside another, or around it', () => {
+    expect(findRegisterOverlaps(saved, entryOf(tour('B', '2026-01-19T00:00', '2026-01-19T12:00')))).toHaveLength(1)
+    expect(findRegisterOverlaps(saved, entryOf(tour('C', '2026-01-10T00:00', '2026-02-10T12:00')))).toHaveLength(1)
+  })
+
+  test('the same bill is never an overlap with itself', () => {
+    expect(findRegisterOverlaps(saved, saved[0])).toEqual([])
+  })
+
+  test('the officer is matched on employee ID ignoring case and spaces', () => {
+    expect(findRegisterOverlaps(saved, entryOf(tour('B', '2026-01-19T09:00', '2026-01-21T09:00', ' e1001 ')))).toHaveLength(1)
+  })
+
+  test('every overlapping bill is returned', () => {
+    const many = [entryOf(tour('A', '2026-01-18T14:00', '2026-01-20T10:00')), entryOf(tour('A2', '2026-01-19T14:00', '2026-01-22T10:00')), entryOf(tour('Z', '2026-03-01T14:00', '2026-03-02T10:00'))]
+    expect(findRegisterOverlaps(many, entryOf(test1Claim())).map((e) => e.claimId).sort()).toEqual(['A', 'A2'])
+  })
+
+  test('an empty register has no overlaps', () => {
+    expect(findRegisterOverlaps([], entryOf(test1Claim()))).toEqual([])
+  })
+})

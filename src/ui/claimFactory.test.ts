@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { emptyClaim, newId, todayLocal } from './claimFactory'
+import { emptyClaim, newId, nowLocal, todayLocal } from './claimFactory'
 import { isClaim } from '../codec/codec'
 import { validateClaim } from '../rules'
 
@@ -7,6 +7,11 @@ describe('claim factory', () => {
   test('todayLocal gives YYYY-MM-DD from the device clock', () => {
     expect(todayLocal(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05')
     expect(todayLocal(new Date(2026, 11, 31, 0, 1))).toBe('2026-12-31')
+  })
+
+  test('nowLocal gives YYYY-MM-DDTHH:mm from the device clock', () => {
+    expect(nowLocal(new Date(2026, 0, 5, 9, 7))).toBe('2026-01-05T09:07')
+    expect(nowLocal(new Date(2026, 11, 31, 23, 59))).toBe('2026-12-31T23:59')
   })
 
   test('newId is unique and has the bill-number shape', () => {

@@ -1,4 +1,4 @@
-import { formatDate, isLocalDateTime, rupeesToPaise, type Paise } from '../rules'
+import { rupeesToPaise, type Paise } from '../rules'
 
 /** Paise as the text for a rupee box: 35000 → '350', 12345 → '123.45', 0 → ''. */
 export function rupeesText(p: Paise): string {
@@ -13,7 +13,4 @@ export function parseRupees(text: string): Paise | null {
   try { return rupeesToPaise(t) } catch { return null }
 }
 
-/** 18.01.2026 14:00 — or the text as it is when it is not a complete date-time yet. */
-export function formatDateTime(dt: string): string {
-  return isLocalDateTime(dt) ? `${formatDate(dt.slice(0, 10))} ${dt.slice(11, 16)}` : dt
-}
+export { formatDateTime } from '../rules'

@@ -1,6 +1,11 @@
-import { useMemo, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { compareWithPrinted, decodeBill, type PrintedSnapshot } from '../../codec/codec'
+import { entryFrom, type RegisterEntry } from '../../register/entry'
+import { findRegisterOverlaps } from '../../register/overlap'
+import type { Register } from '../../register/register'
 import { calculateClaim, type Claim, type Decision, type Settings } from '../../rules'
+import { nowLocal } from '../claimFactory'
+import { formatDateTime } from '../format'
 import { decodeFailureMessage } from '../messages'
 import { readText } from '../readText'
 import { ResultView } from '../result/ResultView'
@@ -12,11 +17,14 @@ import { scanImageFile } from './scanImage'
 interface Loaded { claim: Claim; printed: PrintedSnapshot }
 
 /** For the accounts section: load a bill, recalculate it with this computer's settings, compare, and decide flagged items. */
-export function CheckerScreen({ settings }: { settings: Settings }) {
+export function CheckerScreen({ settings, register }: { settings: Settings; register: Register }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [decisions, setDecisions] = useState<Record<string, Decision>>({})
   const [message, setMessage] = useState('')
   const [camera, setCamera] = useState(false)
+  const [existing, setExisting] = useState<RegisterEntry | null>(null)
+  const [confirm, setConfirm] = useState<{ entry: RegisterEntry; issues: string[] } | null>(null)
+  const [saveError, setSaveError] = useState('')
 
   const load = (text: string) => {
     const r = decodeBill(text)
@@ -34,6 +42,8 @@ export function CheckerScreen({ settings }: { settings: Settings }) {
     setDecisions({})
     setMessage('')
     setCamera(false)
+    setConfirm(null)
+    setSaveError('')
   }
 
   const onFile = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -67,6 +77,49 @@ export function CheckerScreen({ settings }: { settings: Settings }) {
     }
   }, [loaded, decisions, settings])
 
+  // Is this bill already in the register?
+  const claimId = loaded?.claim.claimId
+  useEffect(() => {
+    setExisting(null)
+    if (!claimId) return
+    let on = true
+    register.get(claimId).then((e) => { if (on) setExisting(e ?? null) }, () => {})
+    return () => { on = false }
+  }, [claimId, register])
+
+  const canPass = !!view && view.final.errors.length === 0 && !existing
+
+  const save = async (entry: RegisterEntry) => {
+    try {
+      await register.add(entry)
+      setExisting(entry)
+      setConfirm(null)
+      setSaveError('')
+    } catch {
+      setSaveError('Could not save to the register in this browser. Nothing was saved. Private browsing or blocked storage can cause this.')
+    }
+  }
+
+  const startPass = async () => {
+    if (!view || view.final.errors.length > 0) return
+    setSaveError('')
+    try {
+      const entry = entryFrom(view.decided, view.final, nowLocal())
+      const already = await register.get(entry.claimId)
+      if (already) { setExisting(already); return }
+      const issues: string[] = []
+      const pending = view.final.flags.filter((f) => f.decided === undefined).length
+      if (pending > 0) issues.push(`${pending} flagged ${pending === 1 ? 'item is' : 'items are'} still undecided, so the figures are provisional.`)
+      for (const o of findRegisterOverlaps(await register.list(), entry)) {
+        issues.push(`This officer already has bill ${o.claimId} with overlapping dates (${formatDateTime(o.tourStart)} to ${formatDateTime(o.tourEnd)}).`)
+      }
+      if (issues.length > 0) setConfirm({ entry, issues })
+      else await save(entry)
+    } catch {
+      setSaveError('Could not save to the register in this browser. Nothing was saved. Private browsing or blocked storage can cause this.')
+    }
+  }
+
   return (
     <section>
       <h2>Checker</h2>
@@ -92,6 +145,28 @@ export function CheckerScreen({ settings }: { settings: Settings }) {
           {view.comparison && <DiffTable comparison={view.comparison} />}
           <DecisionPanel flags={view.final.flags} onDecide={(id, choice) => setDecisions((d) => ({ ...d, [id]: choice }))} />
           <ResultView claim={view.decided} result={view.final} showActions={false} />
+
+          <section aria-labelledby="pass-h" className="pass">
+            <h3 id="pass-h">Pass the bill</h3>
+            {existing && (
+              <p className="ok">
+                This bill was passed on {formatDateTime(existing.passedAt)} and is in the register. <a href="#/register">Open the register</a>
+              </p>
+            )}
+            {view.final.errors.length > 0 && <p className="error">This bill cannot be passed until its problems are fixed.</p>}
+            {confirm && (
+              <div role="alertdialog" aria-labelledby="confirm-h" className="banner">
+                <p id="confirm-h"><strong>Check before passing</strong></p>
+                <ul>{confirm.issues.map((i) => <li key={i}>{i}</li>)}</ul>
+                <div className="actions">
+                  <button type="button" className="primary" onClick={() => save(confirm.entry)}>Pass anyway</button>
+                  <button type="button" onClick={() => setConfirm(null)}>Cancel</button>
+                </div>
+              </div>
+            )}
+            {saveError && <p role="alert" className="error">{saveError}</p>}
+            {canPass && !confirm && <button type="button" className="primary" onClick={startPass}>Pass bill</button>}
+          </section>
         </section>
       )}
     </section>

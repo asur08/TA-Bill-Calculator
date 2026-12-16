@@ -6,6 +6,7 @@ vi.mock('./checker/scanImage', () => ({ scanImageFile: vi.fn() }))
 import { CheckerScreen } from './checker/CheckerScreen'
 import { ResultScreen } from './result/ResultScreen'
 import { encodeBill, snapshotOf } from '../codec/codec'
+import { openRegister } from '../register/register'
 import { calculateClaim, DEFAULT_SETTINGS, type Claim } from '../rules'
 import { level5AirClaim, test1Claim } from '../rules/fixtures'
 
@@ -29,7 +30,7 @@ function officerView(c: Claim) {
 
 function checkerView(c: Claim) {
   const text = encodeBill({ v: 1, claim: c, printed: snapshotOf(calculateClaim(c, DEFAULT_SETTINGS)) })
-  const { unmount } = render(<CheckerScreen settings={DEFAULT_SETTINGS} />)
+  const { unmount } = render(<CheckerScreen settings={DEFAULT_SETTINGS} register={openRegister('same-' + Math.random().toString(36).slice(2))} />)
   fireEvent.change(screen.getByLabelText('Open a .tabill file'), { target: { files: [new File([text], 'bill.tabill')] } })
   return { unmount }
 }

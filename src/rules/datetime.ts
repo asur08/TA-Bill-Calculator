@@ -61,6 +61,11 @@ export function formatDate(d: LocalDate): string {
   return `${d.slice(8, 10)}.${d.slice(5, 7)}.${d.slice(0, 4)}`
 }
 
+/** 18.01.2026 14:00 — or the text as it is when it is not a complete date-time yet. */
+export function formatDateTime(dt: string): string {
+  return isLocalDateTime(dt) ? `${formatDate(dt.slice(0, 10))} ${dt.slice(11, 16)}` : dt
+}
+
 /** One entry per calendar day (midnight to midnight) with the minutes away; zero-minute days left out. */
 export function minutesAwayPerDay(
   start: LocalDateTime,

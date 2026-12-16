@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 vi.mock('./scanImage', () => ({ scanImageFile: vi.fn() }))
 import { CheckerScreen } from './CheckerScreen'
 import { scanImageFile } from './scanImage'
 import { encodeBill, snapshotOf, type PrintedSnapshot } from '../../codec/codec'
+import { entryFrom } from '../../register/entry'
+import { openRegister, type Register } from '../../register/register'
 import { calculateClaim, DEFAULT_SETTINGS, type Claim, type Settings } from '../../rules'
 import { journey, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
 
@@ -13,7 +15,10 @@ const textFor = (claim: Claim, settings: Settings = DEFAULT_SETTINGS, edit: (s: 
   encodeBill({ v: 1, claim, printed: edit(snapshotOf(calculateClaim(claim, settings))) })
 const openFile = (text: string) =>
   fireEvent.change(screen.getByLabelText('Open a .tabill file'), { target: { files: [new File([text], 'bill.tabill')] } })
-const renderChecker = (settings: Settings = DEFAULT_SETTINGS) => render(<CheckerScreen settings={settings} />)
+const handles: Register[] = []
+const freshRegister = () => { const r = openRegister('test-' + Math.random().toString(36).slice(2)); handles.push(r); return r }
+const renderChecker = (settings: Settings = DEFAULT_SETTINGS, register: Register = freshRegister()) => render(<CheckerScreen settings={settings} register={register} />)
+afterEach(() => { for (const r of handles.splice(0)) r.close() })
 
 beforeEach(() => {
   vi.mocked(scanImageFile).mockReset()
@@ -172,5 +177,116 @@ describe('decisions on flagged items', () => {
     await screen.findByText('No differences from the printed bill')
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Print' })).toBeNull())
     expect(screen.queryByRole('link', { name: 'Back to the form' })).toBeNull()
+  })
+})
+
+
+describe('Pass bill (saves to the register in this browser)', () => {
+  const pass = () => screen.findByRole('button', { name: 'Pass bill' })
+
+  test('there is no Pass bill button until a bill is loaded', () => {
+    renderChecker()
+    expect(screen.queryByRole('button', { name: 'Pass bill' })).toBeNull()
+  })
+
+  test('passing a bill saves it in the register and says so', async () => {
+    const register = freshRegister()
+    renderChecker(DEFAULT_SETTINGS, register)
+    openFile(textFor(test1Claim()))
+    await userEvent.click(await pass())
+    expect(await screen.findByText(/passed on .* and is in the register/i)).toBeInTheDocument()
+    const [saved] = await register.list()
+    expect(saved).toMatchObject({ claimId: 'TA-TEST-0001', totalAllowed: 511900, employeeId: 'E1001', tourStart: '2026-01-18T14:00' })
+    expect(screen.queryByRole('button', { name: 'Pass bill' })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Open the register' })).toHaveAttribute('href', '#/register')
+  })
+
+  test('a bill already in the register cannot be passed again', async () => {
+    const register = freshRegister()
+    const c = test1Claim()
+    await register.add(entryFrom(c, calculateClaim(c, DEFAULT_SETTINGS), '2026-01-26T09:00'))
+    renderChecker(DEFAULT_SETTINGS, register)
+    openFile(textFor(c))
+    expect(await screen.findByText(/passed on 26\.01\.2026 09:00/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Pass bill' })).toBeNull()
+    expect(await register.list()).toHaveLength(1)
+  })
+
+  test('another bill of the same officer with overlapping dates asks for a confirmation that names it', async () => {
+    const register = freshRegister()
+    const first = { ...test1Claim(), claimId: 'TA-FIRST' }
+    await register.add(entryFrom(first, calculateClaim(first, DEFAULT_SETTINGS), '2026-01-26T09:00'))
+    renderChecker(DEFAULT_SETTINGS, register)
+    openFile(textFor({ ...test1Claim(), claimId: 'TA-SECOND' }))
+    await userEvent.click(await pass())
+    const panel = await screen.findByRole('alertdialog')
+    expect(panel).toHaveTextContent('TA-FIRST')
+    expect(panel).toHaveTextContent('overlapping dates')
+    expect(panel).toHaveTextContent('18.01.2026 14:00')
+    expect(await register.list()).toHaveLength(1)
+    await userEvent.click(within(panel).getByRole('button', { name: 'Cancel' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(await register.list()).toHaveLength(1)
+    await userEvent.click(await pass())
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Pass anyway' }))
+    expect(await screen.findByText(/is in the register/i)).toBeInTheDocument()
+    expect((await register.list()).map((e) => e.claimId).sort()).toEqual(['TA-FIRST', 'TA-SECOND'])
+  })
+
+  test('the same dates for a different officer need no confirmation', async () => {
+    const register = freshRegister()
+    const first = { ...test1Claim(), claimId: 'TA-FIRST' }
+    await register.add(entryFrom(first, calculateClaim(first, DEFAULT_SETTINGS), '2026-01-26T09:00'))
+    renderChecker(DEFAULT_SETTINGS, register)
+    openFile(textFor({ ...test1Claim(), claimId: 'TA-OTHER', officer: { ...test1Claim().officer, employeeId: 'E9999' } }))
+    await userEvent.click(await pass())
+    expect(await screen.findByText(/is in the register/i)).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+  })
+
+  test('undecided flagged items ask for a confirmation before passing', async () => {
+    const register = freshRegister()
+    renderChecker(DEFAULT_SETTINGS, register)
+    openFile(textFor(level5AirClaim()))
+    await userEvent.click(await pass())
+    const panel = await screen.findByRole('alertdialog')
+    expect(panel).toHaveTextContent(/1 flagged item is still undecided/i)
+    await userEvent.click(within(panel).getByRole('button', { name: 'Pass anyway' }))
+    expect(await screen.findByText(/is in the register/i)).toBeInTheDocument()
+    expect((await register.list())[0].totalAllowed).toBe(268800) // fare 2,500 + food 187.50, rounded
+  })
+
+  test('once the checker has decided, the bill is passed with those decisions and no confirmation', async () => {
+    const register = freshRegister()
+    renderChecker(DEFAULT_SETTINGS, register)
+    const c = level5AirClaim()
+    openFile(textFor(c))
+    await userEvent.click(await screen.findByRole('radio', { name: /Allow the air fare/ }))
+    await userEvent.click(await pass())
+    expect(await screen.findByText(/is in the register/i)).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    const [saved] = await register.list()
+    expect(saved.totalAllowed).toBe(618800) // fare 6,000 + food 187.50, rounded
+    expect(saved.decisions).toEqual({ [`${c.journeys[0].id}:L5_AIR`]: 'allow' })
+    expect(saved.claim.decisions).toEqual(saved.decisions)
+  })
+
+  test('a bill that cannot be worked out cannot be passed', async () => {
+    renderChecker()
+    openFile(textFor(makeClaim({ journeys: [journey({ departure: '2026-01-20T10:00', arrival: '2026-01-18T14:00' })] })))
+    await screen.findByRole('alert')
+    expect(screen.queryByRole('button', { name: 'Pass bill' })).toBeNull()
+    expect(screen.getByText(/cannot be passed/i)).toBeInTheDocument()
+  })
+
+  test('if the register cannot be written, the checker says so and nothing is claimed as saved', async () => {
+    const real = freshRegister()
+    const failing: Register = { ...real, add: vi.fn().mockRejectedValue(new Error('disk full')) }
+    renderChecker(DEFAULT_SETTINGS, failing)
+    openFile(textFor(test1Claim()))
+    await userEvent.click(await pass())
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not save to the register in this browser')
+    expect(screen.queryByText(/is in the register/i)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Pass bill' })).toBeInTheDocument()
   })
 })

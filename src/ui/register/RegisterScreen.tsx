@@ -1,0 +1,70 @@
+import { useEffect, useState } from 'react'
+import type { RegisterEntry } from '../../register/entry'
+import { findRegisterOverlaps } from '../../register/overlap'
+import type { Register } from '../../register/register'
+import { formatRupees } from '../../rules'
+import { todayLocal } from '../claimFactory'
+import { formatDateTime } from '../format'
+
+/** The bills passed in this browser, newest first, with an Excel export. */
+export function RegisterScreen({ register }: { register: Register }) {
+  const [entries, setEntries] = useState<RegisterEntry[] | null>(null)
+  const [problem, setProblem] = useState('')
+
+  useEffect(() => {
+    let on = true
+    register.list().then(
+      (list) => { if (on) setEntries(list) },
+      () => { if (on) setProblem('Could not read the register in this browser. Private browsing or blocked storage can cause this.') },
+    )
+    return () => { on = false }
+  }, [register])
+
+  const exportExcel = async () => {
+    if (!entries) return
+    try {
+      const { downloadRegister } = await import('../../register/excel')
+      downloadRegister(entries, todayLocal())
+    } catch {
+      setProblem('Could not create the Excel file.')
+    }
+  }
+
+  return (
+    <section>
+      <h2>Register</h2>
+      <p>Bills passed by the accounts section on this computer. The register is kept in this browser only.</p>
+      {problem && <p role="alert" className="error">{problem}</p>}
+      {entries && entries.length === 0 && <p>No bills have been passed in this browser yet.</p>}
+      {entries && entries.length > 0 && (
+        <table className="lines" aria-label="Passed bills">
+          <thead>
+            <tr>
+              <th scope="col">Passed on</th><th scope="col">Claim ID</th><th scope="col">Officer</th>
+              <th scope="col">Tour</th><th scope="col" className="num">Allowed</th><th scope="col" className="num">Warnings</th><th scope="col">Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            {entries.map((e) => {
+              const overlaps = findRegisterOverlaps(entries, e)
+              return (
+                <tr key={e.claimId}>
+                  <td data-label="Passed on">{formatDateTime(e.passedAt)}</td>
+                  <td data-label="Claim ID">{e.claimId}</td>
+                  <td data-label="Officer">{e.officerName} ({e.employeeId})</td>
+                  <td data-label="Tour">{formatDateTime(e.tourStart)} to {formatDateTime(e.tourEnd)}</td>
+                  <td data-label="Allowed" className="num">{formatRupees(e.totalAllowed)}</td>
+                  <td data-label="Warnings" className="num">{e.warningCount}</td>
+                  <td data-label="Notes">{overlaps.length > 0 && <span className="error">Overlaps with {overlaps.map((o) => o.claimId).join(', ')}</span>}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      )}
+      <div className="actions">
+        <button type="button" className="primary" disabled={!entries || entries.length === 0} onClick={exportExcel}>Export to Excel</button>
+      </div>
+    </section>
+  )
+}

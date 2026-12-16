@@ -1,0 +1,76 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import * as XLSX from 'xlsx'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { RegisterScreen } from './RegisterScreen'
+import { entryFrom, type RegisterEntry } from '../../register/entry'
+import { openRegister, type Register } from '../../register/register'
+import { calculateClaim, DEFAULT_SETTINGS, type Claim } from '../../rules'
+import { journey, makeClaim, test1Claim } from '../../rules/fixtures'
+
+const handles: Register[] = []
+const freshRegister = () => { const r = openRegister('test-' + Math.random().toString(36).slice(2)); handles.push(r); return r }
+const entryOf = (c: Claim, at: string): RegisterEntry => entryFrom(c, calculateClaim(c, DEFAULT_SETTINGS), at)
+afterEach(() => { for (const r of handles.splice(0)) r.close(); vi.restoreAllMocks() })
+
+describe('RegisterScreen', () => {
+  test('an empty register says so and cannot be exported', async () => {
+    render(<RegisterScreen register={freshRegister()} />)
+    expect(await screen.findByText('No bills have been passed in this browser yet.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Export to Excel' })).toBeDisabled()
+  })
+
+  test('lists passed bills newest first with officer, tour, allowed amount and warnings', async () => {
+    const register = freshRegister()
+    await register.add(entryOf({ ...test1Claim(), claimId: 'TA-OLD' }, '2026-01-26T09:00'))
+    await register.add(entryOf({ ...test1Claim(), claimId: 'TA-NEW', officer: { ...test1Claim().officer, name: 'B. Menon', employeeId: 'E2002' } }, '2026-02-02T10:15'))
+    render(<RegisterScreen register={register} />)
+    const table = await screen.findByRole('table', { name: 'Passed bills' })
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows).toHaveLength(2)
+    expect(rows[0]).toHaveTextContent('TA-NEW')
+    expect(rows[0]).toHaveTextContent('B. Menon')
+    expect(rows[0]).toHaveTextContent('02.02.2026 10:15')
+    expect(rows[0]).toHaveTextContent('18.01.2026 14:00')
+    expect(rows[0]).toHaveTextContent('Rs 5,119.00')
+    expect(rows[1]).toHaveTextContent('TA-OLD')
+  })
+
+  test('bills of the same officer with overlapping dates are marked in the list', async () => {
+    const register = freshRegister()
+    await register.add(entryOf({ ...test1Claim(), claimId: 'TA-A' }, '2026-01-26T09:00'))
+    await register.add(entryOf({ ...test1Claim(), claimId: 'TA-B' }, '2026-02-02T10:15'))
+    await register.add(entryOf(makeClaim({ claimId: 'TA-C', officer: { employeeId: 'E1001' }, journeys: [journey({ departure: '2026-03-01T09:00', arrival: '2026-03-01T17:00' })] }), '2026-03-02T10:15'))
+    render(<RegisterScreen register={register} />)
+    const table = await screen.findByRole('table', { name: 'Passed bills' })
+    const row = (id: string) => within(table).getAllByRole('row').find((r) => within(r).queryAllByRole('cell')[1]?.textContent === id)!
+    expect(row('TA-A')).toHaveTextContent('Overlaps with TA-B')
+    expect(row('TA-B')).toHaveTextContent('Overlaps with TA-A')
+    expect(row('TA-C')).not.toHaveTextContent('Overlaps')
+  })
+
+  test('Export to Excel saves the register as a workbook', async () => {
+    const register = freshRegister()
+    await register.add(entryOf({ ...test1Claim(), claimId: 'TA-A' }, '2026-01-26T09:00'))
+    await register.add(entryOf({ ...test1Claim(), claimId: 'TA-B', officer: { ...test1Claim().officer, employeeId: 'E2002' } }, '2026-02-02T10:15'))
+    let blob: Blob | undefined
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: (b: Blob) => { blob = b; return 'blob:x' } })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
+    let name = ''
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { name = this.download })
+    render(<RegisterScreen register={register} />)
+    await screen.findByRole('table', { name: 'Passed bills' })
+    await userEvent.click(screen.getByRole('button', { name: 'Export to Excel' }))
+    await waitFor(() => expect(blob).toBeDefined())
+    expect(name).toMatch(/^TA-register-\d{4}-\d{2}-\d{2}\.xlsx$/)
+    const bytes = await new Promise<ArrayBuffer>((res) => { const r = new FileReader(); r.onload = () => res(r.result as ArrayBuffer); r.readAsArrayBuffer(blob!) })
+    const wb = XLSX.read(bytes, { type: 'array' })
+    expect(XLSX.utils.sheet_to_json<string[]>(wb.Sheets.Register, { header: 1 }).slice(1).map((r) => r[0])).toEqual(['TA-B', 'TA-A'])
+  })
+
+  test('a register that cannot be read says so', async () => {
+    const broken: Register = { add: vi.fn(), get: vi.fn(), close: vi.fn(), list: vi.fn().mockRejectedValue(new Error('blocked')) }
+    render(<RegisterScreen register={broken} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not read the register in this browser')
+  })
+})

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import {
-  addDays, dateOf, daysBetween, formatDate, isLocalDate, isLocalDateTime,
+  addDays, dateOf, daysBetween, formatDate, formatDateTime, isLocalDate, isLocalDateTime,
   minutesAwayPerDay, toMinutes,
 } from './datetime'
 
@@ -44,6 +44,16 @@ describe('date helpers', () => {
   test('a bad date makes the helpers throw instead of giving NaN', () => {
     expect(() => toMinutes('nonsense')).toThrow(/date-time/i)
     expect(() => addDays('2026-13-01', 1)).toThrow(/date/i)
+  })
+})
+
+describe('formatDateTime', () => {
+  test('shows dd.mm.yyyy hh:mm', () => {
+    expect(formatDateTime('2026-01-18T14:00')).toBe('18.01.2026 14:00')
+  })
+  test('shows an unfinished value as it is instead of failing', () => {
+    expect(formatDateTime('')).toBe('')
+    expect(formatDateTime('nonsense')).toBe('nonsense')
   })
 })
 
