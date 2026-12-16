@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { RegisterEntry } from '../../register/entry'
-import { findRegisterOverlaps } from '../../register/overlap'
+import { findRegisterOverlaps, findSharedDays } from '../../register/overlap'
 import type { Register } from '../../register/register'
 import { formatRupees } from '../../rules'
 import { todayLocal } from '../claimFactory'
@@ -47,6 +47,7 @@ export function RegisterScreen({ register }: { register: Register }) {
           <tbody>
             {entries.map((e) => {
               const overlaps = findRegisterOverlaps(entries, e)
+              const shared = findSharedDays(entries, e)
               return (
                 <tr key={e.claimId}>
                   <td data-label="Passed on">{formatDateTime(e.passedAt)}</td>
@@ -55,7 +56,10 @@ export function RegisterScreen({ register }: { register: Register }) {
                   <td data-label="Tour">{formatDateTime(e.tourStart)} to {formatDateTime(e.tourEnd)}</td>
                   <td data-label="Allowed" className="num">{formatRupees(e.totalAllowed)}</td>
                   <td data-label="Warnings" className="num">{e.warningCount}</td>
-                  <td data-label="Notes">{overlaps.length > 0 && <span className="error">Overlaps with {overlaps.map((o) => o.claimId).join(', ')}</span>}</td>
+                  <td data-label="Notes">
+                    {overlaps.length > 0 && <span className="error">Overlaps with {overlaps.map((o) => o.claimId).join(', ')}</span>}
+                    {shared.length > 0 && <span className="note">Shares a day with {shared.map((o) => o.entry.claimId).join(', ')}</span>}
+                  </td>
                 </tr>
               )
             })}

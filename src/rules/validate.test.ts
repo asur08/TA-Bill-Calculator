@@ -92,4 +92,27 @@ describe('validateClaim', () => {
     const c = makeClaim({ journeys: [journey({ id: 'x' }), journey({ id: 'x', departure: '2026-02-03T09:00', arrival: '2026-02-03T13:00' })] })
     expect(fields(c)).toEqual(['journeys.1.id'])
   })
+
+  test('an unknown train type or air permission is an error, not a crash later', () => {
+    expect(fields(makeClaim({ journeys: [trainJourney({ trainType: 'rocket' as never })] }))).toEqual(['journeys.0.trainType'])
+    expect(fields(makeClaim({ journeys: [airJourney({ airPermission: 'maybe' as never })] }))).toEqual(['journeys.0.airPermission'])
+  })
+
+  test('a single journey longer than 31 days is an error (usually a year typed wrongly)', () => {
+    const typo = makeClaim({ journeys: [journey({ departure: '2026-01-18T14:00', arrival: '2027-01-20T10:00' })] })
+    expect(fields(typo)).toEqual(['journeys.0.arrival'])
+    expect(validateClaim(typo)[0].message).toMatch(/31 days/)
+    expect(fields(makeClaim({ journeys: [journey({ departure: '2026-01-18T14:00', arrival: '2026-02-18T14:00' })] }))).toEqual([])
+  })
+
+  test('journeys spread over more than a year are an error, so the engine never works on years of days', () => {
+    const c = makeClaim({ journeys: [journey({ id: 'a' }), journey({ id: 'b', departure: '2028-02-02T09:00', arrival: '2028-02-02T13:00' })] })
+    expect(fields(c)).toEqual(['journeys'])
+    expect(validateClaim(c)[0].message).toMatch(/more than a year/)
+  })
+
+  test('a hotel stay of more than 120 nights is an error, however far away the check-out date is', () => {
+    const stay = { id: 'h', checkIn: '2026-02-02', checkOut: '9999-12-31', amountPaid: 100, hotelName: 'H', city: 'C', billAttached: false }
+    expect(fields(makeClaim({ journeys: [journey()], hotelStays: [stay] }))).toEqual(['hotelStays.0.checkOut'])
+  })
 })

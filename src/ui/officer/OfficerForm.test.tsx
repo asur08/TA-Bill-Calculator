@@ -226,3 +226,24 @@ describe('errors', () => {
     expect(screen.getByText('Add at least one journey')).toBeInTheDocument()
   })
 })
+
+describe('odd dates never blank the form', () => {
+  test('a departure before the rates start (a mistyped year) shows an error beside the box, not a blank page', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    await user.selectOptions(screen.getByLabelText('Mode of travel'), 'air')
+    change('Scheduled departure', '2016-05-01T10:00')
+    change('Scheduled arrival', '2016-05-01T12:00')
+    expect(screen.getByLabelText('Scheduled departure')).toHaveAccessibleDescription(/01\.07\.2017/)
+    await setLevel(user, '5')
+    expect(screen.getByLabelText(/allowed in advance/i)).toBeInTheDocument()
+  })
+
+  test('a claim already holding such a date renders', () => {
+    const c = emptyClaim('2026-02-10', 'TA-T')
+    c.journeys = [{ id: 'j1', from: 'A', to: 'B', mode: 'train', travelClass: '1AC', trainType: 'regular', departure: '1999-01-01T10:00', arrival: '1999-01-01T12:00', farePaid: 0, ticketNo: '' }]
+    render(<Harness initial={c} />)
+    expect(screen.getByLabelText('Scheduled departure')).toHaveValue('1999-01-01T10:00')
+  })
+})

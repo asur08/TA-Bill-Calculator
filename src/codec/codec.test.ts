@@ -27,10 +27,17 @@ describe('encode and decode', () => {
     expect(decodeBill(`  ${encodeBill(payload())}\r\n`).ok).toBe(true)
   })
 
-  test('a Level 5 claim with decisions keeps them', () => {
-    const c = { ...level5AirClaim(), decisions: { 'x:L5_AIR': 'allow' as const } }
-    const back = decodeBill(encodeBill({ v: 1, claim: c, printed: snapshotOf(calculateClaim(c, DEFAULT_SETTINGS)) }))
-    expect(back.ok && back.payload.claim.decisions).toEqual({ 'x:L5_AIR': 'allow' })
+  test('a bill that arrives with decisions in it has them removed: only the checker can decide (a forged bill must not pass as sanctioned)', () => {
+    const c = level5AirClaim()
+    const forged = { ...c, decisions: { [`${c.journeys[0].id}:L5_AIR`]: 'allow' as const, [`${c.journeys[0].id}:AIR_AGENT`]: 'allow' as const } }
+    const back = decodeBill(encodeBill({ v: 1, claim: forged, printed: snapshotOf(calculateClaim(forged, DEFAULT_SETTINGS)) }))
+    expect(back.ok && back.payload.claim.decisions).toEqual({})
+    expect(back.ok && back.payload.strippedDecisions).toBe(2)
+  })
+
+  test('a normal bill reports no stripped decisions', () => {
+    const back = decodeBill(encodeBill(payload()))
+    expect(back.ok && back.payload.strippedDecisions).toBe(0)
   })
 })
 
@@ -68,6 +75,13 @@ describe('bad input gets a clear reason, never a crash (Review Focus 5)', () => 
     expect(broken((x) => { delete x.printed })).toEqual({ ok: false, reason: 'damaged' })
     expect(broken((x) => { x.printed.lines = [{ id: 1 }] })).toEqual({ ok: false, reason: 'damaged' })
     expect(broken((x) => { x.printed.settings.xClass.citiesKey = 5 })).toEqual({ ok: false, reason: 'damaged' })
+    // values the engine cannot handle are refused at the door
+    expect(broken((x) => { x.claim.officer.payLevel = 0 })).toEqual({ ok: false, reason: 'damaged' })
+    expect(broken((x) => { x.claim.officer.payLevel = 19 })).toEqual({ ok: false, reason: 'damaged' })
+    expect(broken((x) => { x.claim.officer.payLevel = 7.5 })).toEqual({ ok: false, reason: 'damaged' })
+    expect(broken((x) => { x.claim.journeys[0].trainType = 'rocket' })).toEqual({ ok: false, reason: 'damaged' })
+    expect(broken((x) => { x.claim.journeys[0].airPermission = 'maybe' })).toEqual({ ok: false, reason: 'damaged' })
+    expect(broken((x) => { x.claim.journeys[0].mode = 'boat' })).toEqual({ ok: false, reason: 'damaged' })
     expect(wrap([1, 2, 3])).toBeTruthy()
     expect(decodeBill(wrap([1, 2, 3]))).toEqual({ ok: false, reason: 'damaged' })
     expect(decodeBill(wrap(null))).toEqual({ ok: false, reason: 'damaged' })
@@ -100,15 +114,17 @@ describe('compact wire format', () => {
       expect(wire).not.toContain(longName)
     }
     const back = decodeBill(text)
-    expect(back.ok && back.payload.claim).toEqual(c)
+    expect(back.ok && back.payload.claim).toEqual({ ...c, decisions: {} }) // everything else comes back; decisions are dropped on arrival
   })
 
   test('keys inside the decisions list are never abbreviated or expanded', () => {
     const c = fullClaim()
     const text = encodeBill({ v: 1, claim: c, printed: snapshotOf(calculateClaim(c, DEFAULT_SETTINGS)) })
-    expect(JSON.stringify(unpackedJson(text))).toContain('"~a:L5_AIR"')
-    const back = decodeBill(text)
-    expect(back.ok && back.payload.claim.decisions).toEqual({ '~a:L5_AIR': 'allow', 'out:AIR_AGENT': 'restrict' })
+    expect(JSON.stringify(unpackedJson(text))).toContain('"~a:L5_AIR"') // written untouched ...
+    expect(JSON.stringify(unpackedJson(text))).toContain('"out:AIR_AGENT"')
+    const back = decodeBill(text) // ... and read without breaking the bill, then dropped
+    expect(back.ok && back.payload.strippedDecisions).toBe(2)
+    expect(back.ok && back.payload.claim.decisions).toEqual({})
   })
 
   test('the printed settings are a short fingerprint, not the whole city list', () => {

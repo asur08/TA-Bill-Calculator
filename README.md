@@ -19,6 +19,9 @@ browser's own storage (IndexedDB) on that computer.
 3. **Register.** Bills passed on this computer, newest first, with a warning when the same officer has another bill with
    overlapping dates. **Export to Excel** writes a workbook with a "Register" sheet and a "Lines" sheet.
 
+Food is paid for each calendar day the officer is away from headquarters. A stay away ends when a journey arrives back at
+headquarters, so if one claim holds two separate tours, the days at home between them get no food.
+
 Flagged items need a decision and count at the *lower* figure until decided (the bill is marked "Provisional"):
 a Level 5 or below officer who flew without prior permission (air fare or entitled train fare), and an air ticket not
 booked through Balmer Lawrie, Ashok Travels or IRCTC.

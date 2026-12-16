@@ -65,18 +65,40 @@ describe('draft', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('')
   })
 
-  test('start a new claim clears the form after a confirmation', async () => {
+  test('start a new claim clears the journeys and gives a new claim ID, but keeps the officer\'s own details', async () => {
     const user = userEvent.setup()
     localStorage.setItem('ta.draft', JSON.stringify(test1Claim()))
     render(<App />)
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     await user.click(screen.getByRole('button', { name: 'Start new claim' }))
-    expect(screen.getByLabelText('Name')).toHaveValue('Test Officer')
+    expect(screen.getAllByLabelText('From')).toHaveLength(2)
     confirm.mockReturnValue(true)
     await user.click(screen.getByRole('button', { name: 'Start new claim' }))
-    expect(screen.getByLabelText('Name')).toHaveValue('')
-    expect(JSON.parse(localStorage.getItem('ta.draft')!).journeys).toEqual([])
+    expect(screen.queryAllByLabelText('From')).toHaveLength(0)
+    expect(screen.queryAllByLabelText('Hotel name')).toHaveLength(0)
+    expect(screen.getByLabelText('Name')).toHaveValue('Test Officer')
+    expect(screen.getByLabelText('Employee ID')).toHaveValue('E1001')
+    expect(screen.getByLabelText('Pay level')).toHaveValue('7')
+    const saved = JSON.parse(localStorage.getItem('ta.draft')!)
+    expect(saved.journeys).toEqual([])
+    expect(saved.claimId).not.toBe('TA-TEST-0001')
     confirm.mockRestore()
+  })
+})
+
+describe('a draft that cannot be used never locks the officer out', () => {
+  test('a draft with an impossible pay level is ignored', () => {
+    localStorage.setItem('ta.draft', JSON.stringify({ ...test1Claim(), officer: { ...test1Claim().officer, payLevel: 19 } }))
+    render(<App />)
+    expect(screen.getByLabelText('Name')).toHaveValue('')
+  })
+
+  test('a draft with a journey before the rates start still opens', () => {
+    const c = test1Claim()
+    c.journeys[0] = { ...c.journeys[0], departure: '2016-05-01T10:00', arrival: '2016-05-01T20:00' }
+    localStorage.setItem('ta.draft', JSON.stringify(c))
+    render(<App />)
+    expect(screen.getByLabelText('Name')).toHaveValue('Test Officer')
   })
 })
 
@@ -168,5 +190,22 @@ describe('settings reach the bill', () => {
     expect(await screen.findByRole('heading', { level: 2, name: 'Result' })).toBeInTheDocument()
     expect(screen.getAllByText('Rs 5,118.75').length).toBeGreaterThan(0)
     expect(screen.queryByText('Rs 5,119.00')).toBeNull()
+  })
+})
+
+
+describe('the checker keeps its bill while another screen is open', () => {
+  test('a bill loaded in the checker is still there after a look at Settings', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await user.click(screen.getByRole('link', { name: 'Checker' }))
+    fireEvent.change(screen.getByLabelText('Open a .tabill file'), { target: { files: [new File([billText()], 'bill.tabill')] } })
+    expect(await screen.findByText('No differences from the printed bill')).toBeInTheDocument()
+    await user.click(screen.getByRole('link', { name: 'Settings' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Settings' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { level: 2, name: 'Checker' })).toBeNull()
+    await user.click(screen.getByRole('link', { name: 'Checker' }))
+    expect(screen.getByRole('heading', { level: 2, name: 'Checker' })).toBeInTheDocument()
+    expect(screen.getByText('No differences from the printed bill')).toBeInTheDocument()
   })
 })

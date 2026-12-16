@@ -41,7 +41,7 @@ export default function App() {
   }
 
   const startNew = () => {
-    if (!window.confirm('Start a new claim? What you have typed will be cleared.')) return
+    if (!window.confirm('Start a new claim? The journeys, hotel stays and other items will be cleared. Your own details are kept.')) return
     resetClaim()
     setShowAll(false)
     setLoadError('')
@@ -97,7 +97,10 @@ export default function App() {
           </section>
         )}
         {route === 'result' && <ResultScreen claim={claim} settings={settings} />}
-        {route === 'checker' && <CheckerScreen settings={settings} register={register} />}
+        {/* Kept on the page (hidden) so a bill being checked is not lost when another screen is opened. */}
+        <div hidden={route !== 'checker'}>
+          <CheckerScreen settings={settings} register={register} active={route === 'checker'} />
+        </div>
         {route === 'register' && <RegisterScreen register={register} />}
         {route === 'settings' && <SettingsScreen settings={settings} onChange={setSettings} />}
       </main>

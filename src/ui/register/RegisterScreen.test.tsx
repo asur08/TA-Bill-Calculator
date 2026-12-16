@@ -49,6 +49,18 @@ describe('RegisterScreen', () => {
     expect(row('TA-C')).not.toHaveTextContent('Overlaps')
   })
 
+  test('tours that share a calendar day without overlapping are noted too', async () => {
+    const register = freshRegister()
+    await register.add(entryOf({ ...test1Claim(), claimId: 'TA-A' }, '2026-01-26T09:00'))
+    await register.add(entryOf(makeClaim({ claimId: 'TA-B', officer: { employeeId: 'E1001' }, journeys: [journey({ id: 'x', departure: '2026-01-20T18:00', arrival: '2026-01-21T09:00' })] }), '2026-02-02T10:15'))
+    render(<RegisterScreen register={register} />)
+    const table = await screen.findByRole('table', { name: 'Passed bills' })
+    const row = (id: string) => within(table).getAllByRole('row').find((r) => within(r).queryAllByRole('cell')[1]?.textContent === id)!
+    expect(row('TA-A')).toHaveTextContent('Shares a day with TA-B')
+    expect(row('TA-B')).toHaveTextContent('Shares a day with TA-A')
+    expect(row('TA-A')).not.toHaveTextContent('Overlaps')
+  })
+
   test('Export to Excel saves the register as a workbook', async () => {
     const register = freshRegister()
     await register.add(entryOf({ ...test1Claim(), claimId: 'TA-A' }, '2026-01-26T09:00'))

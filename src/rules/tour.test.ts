@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { tourSpan } from './tour'
+import { describe, expect, test } from 'vitest'
+import { absences, awayMinutesByDay, tourSpan } from './tour'
 import { journey, makeClaim, test1Claim } from './fixtures'
 
 test('the tour runs from the earliest departure to the latest arrival', () => {
@@ -21,4 +21,59 @@ test('arriving exactly at midnight: the last date is the day before', () => {
 test('no journeys, or a journey that does not move forward in time, has no span', () => {
   expect(tourSpan(makeClaim())).toBeNull()
   expect(tourSpan(makeClaim({ journeys: [journey({ departure: '2026-01-20T10:00', arrival: '2026-01-18T10:00' })] }))).toBeNull()
+})
+
+
+describe('absences: time away from headquarters, one per continuous stay away', () => {
+  const leg = (id: string, from: string, to: string, dep: string, arr: string) => journey({ id, from, to, departure: dep, arrival: arr })
+
+  test('a normal tour out and back is one absence', () => {
+    expect(absences(test1Claim())).toEqual([{ start: '2026-01-18T14:00', end: '2026-01-20T10:00' }])
+  })
+
+  test('two separate tours in one claim are two absences, with the days at home between them left out', () => {
+    const c = makeClaim({ journeys: [
+      leg('a', 'Kochi', 'Bengaluru', '2026-02-01T08:00', '2026-02-01T20:00'),
+      leg('b', 'Bengaluru', 'Kochi', '2026-02-02T08:00', '2026-02-02T20:00'),
+      leg('c', 'Kochi', 'Chennai', '2026-02-10T08:00', '2026-02-10T20:00'),
+      leg('d', 'Chennai', 'Kochi', '2026-02-11T08:00', '2026-02-11T20:00'),
+    ] })
+    expect(absences(c)).toEqual([
+      { start: '2026-02-01T08:00', end: '2026-02-02T20:00' },
+      { start: '2026-02-10T08:00', end: '2026-02-11T20:00' },
+    ])
+    expect(awayMinutesByDay(c).map((d) => d.date)).toEqual(['2026-02-01', '2026-02-02', '2026-02-10', '2026-02-11'])
+  })
+
+  test('a stay away between two legs (not at headquarters) is still time away', () => {
+    const c = makeClaim({ journeys: [
+      leg('a', 'Kochi', 'Delhi', '2026-02-01T08:00', '2026-02-01T12:00'),
+      leg('b', 'Delhi', 'Agra', '2026-02-04T08:00', '2026-02-04T12:00'),
+      leg('c', 'Agra', 'Kochi', '2026-02-06T08:00', '2026-02-06T12:00'),
+    ] })
+    expect(absences(c)).toEqual([{ start: '2026-02-01T08:00', end: '2026-02-06T12:00' }])
+    expect(awayMinutesByDay(c)).toHaveLength(6)
+  })
+
+  test('returning and leaving again on the same day adds the hours of both absences', () => {
+    const c = makeClaim({ journeys: [
+      leg('a', 'Kochi', 'Thrissur', '2026-02-02T06:00', '2026-02-02T08:00'),
+      leg('b', 'Thrissur', 'Kochi', '2026-02-02T09:00', '2026-02-02T11:00'),
+      leg('c', 'Kochi', 'Alappuzha', '2026-02-02T15:00', '2026-02-02T17:00'),
+      leg('d', 'Alappuzha', 'Kochi', '2026-02-02T17:30', '2026-02-02T19:30'),
+    ] })
+    expect(absences(c)).toHaveLength(2)
+    expect(awayMinutesByDay(c)).toEqual([{ date: '2026-02-02', minutes: 300 + 270 }])
+  })
+
+  test('headquarters is matched ignoring case and spaces; with none entered the whole span counts as one absence', () => {
+    const base = [leg('a', 'Kochi', 'Delhi', '2026-02-01T08:00', '2026-02-01T12:00'), leg('b', 'Delhi', ' kochi ', '2026-02-01T14:00', '2026-02-01T18:00'), leg('c', 'Kochi', 'Delhi', '2026-02-05T08:00', '2026-02-05T12:00')]
+    expect(absences(makeClaim({ officer: { headquarters: 'KOCHI' }, journeys: base }))).toHaveLength(2)
+    expect(absences(makeClaim({ officer: { headquarters: '' }, journeys: base }))).toEqual([{ start: '2026-02-01T08:00', end: '2026-02-05T12:00' }])
+  })
+
+  test('no journeys, or journeys that do not move forward in time, have no absences', () => {
+    expect(absences(makeClaim())).toEqual([])
+    expect(absences(makeClaim({ journeys: [journey({ departure: '2026-01-20T10:00', arrival: '2026-01-18T10:00' })] }))).toEqual([])
+  })
 })

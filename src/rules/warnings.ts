@@ -79,6 +79,15 @@ export function claimWarnings(claim: Claim): Warning[] {
     out.push({ code: 'TRAINING', severity: 'decision', message: 'Training rules are not in this version — check manually' })
   }
 
+  // Dates that are allowed but unusual: usually a wrong day or year.
+  for (const j of js) {
+    const days = (toMinutes(j.arrival) - toMinutes(j.departure)) / 1440
+    if (days > 3) out.push({ code: 'IMPLAUSIBLE_DATES', severity: 'warning', message: `The journey ${j.from} to ${j.to} lasts ${Math.floor(days)} days. Check the dates` })
+  }
+  if (span && daysBetween(dateOf(span.start), dateOf(span.end)) > 60) {
+    out.push({ code: 'IMPLAUSIBLE_DATES', severity: 'warning', message: `The tour runs from ${formatDate(dateOf(span.start))} to ${formatDate(dateOf(span.end))}, more than 60 days. Check the dates` })
+  }
+
   // The tour should start and end at headquarters.
   const hq = claim.officer.headquarters
   if (js.length > 0 && hq.trim() !== '') {

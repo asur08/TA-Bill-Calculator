@@ -27,7 +27,7 @@ function isAbove(j: Journey, entitled: string): boolean {
     const rank = AIR_CLASS_ORDER.indexOf(travelled as 'business' | 'economy')
     return rank < AIR_CLASS_ORDER.indexOf(entitled as 'business' | 'economy')
   }
-  const order = TRAIN_CLASS_ORDER[j.trainType ?? 'regular']
+  const order = TRAIN_CLASS_ORDER[j.trainType === 'premium' ? 'premium' : 'regular']
   return order.indexOf(j.travelClass as never) < order.indexOf(entitled as never)
 }
 
@@ -134,7 +134,10 @@ export function journeyInputs(j: Journey, level: number): {
   askEntitledFare: boolean
   entitledFareFor: 'higher' | 'l5air' | 'rail' | null
 } {
-  const date = isLocalDateTime(j.departure) ? dateOf(j.departure) : EARLIEST_RATE_DATE
+  // Never throws: a half-typed or odd date, or a level outside 1-18, simply asks nothing extra.
+  if (!Number.isInteger(level) || level < 1 || level > 18) return { askAirPermission: false, askEntitledFare: false, entitledFareFor: null }
+  const typed = isLocalDateTime(j.departure) ? dateOf(j.departure) : EARLIEST_RATE_DATE
+  const date = typed < EARLIEST_RATE_DATE ? EARLIEST_RATE_DATE : typed
   if (j.mode === 'road') {
     const rail = !!j.railConnected && (j.travelClass === 'bus' || j.travelClass === 'acBus')
     return { askAirPermission: false, askEntitledFare: rail, entitledFareFor: rail ? 'rail' : null }

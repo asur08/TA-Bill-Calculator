@@ -127,3 +127,21 @@ describe('Level 12-13 taxi with no km entered (from Task 6)', () => {
     expect(has(test1Claim(), 'TAXI_50KM')).toBe(false)
   })
 })
+
+
+describe('IMPLAUSIBLE_DATES: dates that are allowed but worth a second look', () => {
+  test('a single journey of more than 3 days', () => {
+    const c = makeClaim({ journeys: [journey({ departure: '2026-02-02T09:00', arrival: '2026-02-07T09:00' })] })
+    expect(claimWarnings(c).filter((w) => w.code === 'IMPLAUSIBLE_DATES')).toHaveLength(1)
+    expect(has(makeClaim({ journeys: [journey({ departure: '2026-02-02T09:00', arrival: '2026-02-05T09:00' })] }), 'IMPLAUSIBLE_DATES')).toBe(false)
+  })
+
+  test('a tour of more than 60 days', () => {
+    const long = makeClaim({ journeys: [journey({ id: 'a', departure: '2026-02-02T09:00', arrival: '2026-02-03T09:00' }), journey({ id: 'b', departure: '2026-04-20T09:00', arrival: '2026-04-21T09:00' })] })
+    expect(claimWarnings(long).some((w) => w.code === 'IMPLAUSIBLE_DATES' && /60 days/.test(w.message))).toBe(true)
+  })
+
+  test('the spec test 1 claim raises none', () => {
+    expect(has(test1Claim(), 'IMPLAUSIBLE_DATES')).toBe(false)
+  })
+})

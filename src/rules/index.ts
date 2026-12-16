@@ -4,7 +4,7 @@ export { validateClaim } from './validate'
 export { claimWarnings } from './warnings'
 export { documentChecklist } from './checklist'
 export { CLASS_NAMES, journeyInputs } from './fares'
-export { tourSpan, type TourSpan } from './tour'
+export { tourSpan, absences, awayMinutesByDay, type TourSpan } from './tour'
 export {
   rupeesToPaise, formatRupees, roundToRupee,
 } from './money'

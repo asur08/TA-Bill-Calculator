@@ -290,3 +290,54 @@ describe('Pass bill (saves to the register in this browser)', () => {
     expect(screen.getByRole('button', { name: 'Pass bill' })).toBeInTheDocument()
   })
 })
+
+describe('bills that cannot be trusted or that clash with the register', () => {
+  test('decisions carried inside a bill are thrown away, the checker is told, and the difference shows', async () => {
+    renderChecker()
+    const c = level5AirClaim()
+    const id = c.journeys[0].id
+    const forged = { ...c, decisions: { [`${id}:L5_AIR`]: 'allow' as const } }
+    openFile(textFor(forged))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/carried 1 decision.*only be made here.*ignored/i)
+    const diff = await screen.findByRole('region', { name: 'Differences from the printed bill' })
+    expect(diff).toHaveTextContent('Printed Rs 6,000.00')
+    expect(diff).toHaveTextContent('Recalculated Rs 2,500.00')
+    expect(screen.getByRole('status')).toHaveTextContent('Provisional')
+    expect(screen.getByRole('radio', { name: /Allow the air fare/ })).not.toBeChecked()
+  })
+
+  test('another bill using a claim ID that is already in the register is named as such and cannot be passed', async () => {
+    const register = freshRegister()
+    const first = test1Claim()
+    await register.add(entryFrom(first, calculateClaim(first, DEFAULT_SETTINGS), '2026-01-26T09:00'))
+    renderChecker(DEFAULT_SETTINGS, register)
+    const another = { ...first, journeys: [{ ...first.journeys[0], departure: '2026-03-01T09:00', arrival: '2026-03-01T17:00' }], hotelStays: [], localTaxi: [] }
+    openFile(textFor(another))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/different bill with the claim ID TA-TEST-0001 was already passed on 26\.01\.2026/i)
+    expect(screen.queryByRole('button', { name: 'Pass bill' })).toBeNull()
+    expect(await register.list()).toHaveLength(1)
+  })
+
+  test('a tour that starts on the day another one ended asks for a confirmation that names the shared day', async () => {
+    const register = freshRegister()
+    const first = { ...test1Claim(), claimId: 'TA-FIRST' }
+    await register.add(entryFrom(first, calculateClaim(first, DEFAULT_SETTINGS), '2026-01-26T09:00'))
+    renderChecker(DEFAULT_SETTINGS, register)
+    const later = makeClaim({ claimId: 'TA-LATER', journeys: [journey({ id: 'x', departure: '2026-01-20T18:00', arrival: '2026-01-21T09:00' })] })
+    openFile(textFor(later))
+    await userEvent.click(await screen.findByRole('button', { name: 'Pass bill' }))
+    const panel = await screen.findByRole('alertdialog')
+    expect(panel).toHaveTextContent('TA-FIRST')
+    expect(panel).toHaveTextContent('shares the calendar day 20.01.2026')
+    expect(panel).toHaveTextContent(/Food is paid per calendar day/)
+    expect(panel).not.toHaveTextContent('overlapping dates')
+  })
+
+  test('the camera is switched off when the screen is no longer shown', async () => {
+    const { rerender } = renderChecker()
+    await userEvent.click(screen.getByRole('button', { name: 'Scan with camera' }))
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+    rerender(<CheckerScreen settings={DEFAULT_SETTINGS} register={handles[0]} active={false} />)
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})

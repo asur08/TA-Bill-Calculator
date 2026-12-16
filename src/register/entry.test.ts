@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { entryFrom } from './entry'
+import { entryFrom, sameClaimContent } from './entry'
 import { calculateClaim, DEFAULT_SETTINGS, ENGINE_VERSION, RATES_VERSION } from '../rules'
 import { level5AirClaim, test1Claim } from '../rules/fixtures'
 
@@ -39,5 +39,26 @@ describe('entryFrom: what the register keeps when a bill is passed', () => {
   test('refuses a claim that could not be worked out', () => {
     const bad = { ...claim, journeys: [] }
     expect(() => entryFrom(bad, calculateClaim(bad, DEFAULT_SETTINGS), '2026-01-25T10:30')).toThrow(/worked out/i)
+  })
+})
+
+
+describe('sameClaimContent: is this the very same bill, or another bill using the same claim ID?', () => {
+  test('the same claim is the same, whatever order its fields were written in', () => {
+    const a = test1Claim()
+    const reordered = JSON.parse(JSON.stringify(Object.fromEntries(Object.entries(a).reverse())))
+    expect(sameClaimContent(a, reordered)).toBe(true)
+  })
+
+  test('the checker\'s decisions do not make it a different bill', () => {
+    const c = level5AirClaim()
+    expect(sameClaimContent(c, { ...c, decisions: { x: 'allow' } })).toBe(true)
+  })
+
+  test('another tour under the same claim ID is a different bill', () => {
+    const a = test1Claim()
+    const b = { ...a, journeys: [{ ...a.journeys[0], departure: '2026-03-01T09:00', arrival: '2026-03-01T17:00' }] }
+    expect(sameClaimContent(a, b)).toBe(false)
+    expect(sameClaimContent(a, { ...a, officer: { ...a.officer, name: 'Someone else' } })).toBe(false)
   })
 })

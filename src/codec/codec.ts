@@ -40,8 +40,11 @@ function printedSettingsOf(s: Settings): PrintedSettings {
 
 export interface BillPayload { v: 1; claim: Claim; printed: PrintedSnapshot }
 
+/** A bill read from text. `strippedDecisions` counts decisions that came inside it and were thrown away. */
+export interface DecodedBill extends BillPayload { strippedDecisions: number }
+
 export type DecodeResult =
-  | { ok: true; payload: BillPayload }
+  | { ok: true; payload: DecodedBill }
   | { ok: false; reason: 'notABill' | 'damaged' | 'newerVersion' }
 
 export function snapshotOf(result: ClaimResult): PrintedSnapshot {
@@ -93,6 +96,7 @@ type Pred = (v: unknown) => boolean
 const str: Pred = (v) => typeof v === 'string'
 const num: Pred = (v) => typeof v === 'number' && Number.isFinite(v)
 const bool: Pred = (v) => typeof v === 'boolean'
+const level: Pred = (v) => typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= 18
 const opt = (p: Pred): Pred => (v) => v === undefined || p(v)
 const arr = (p: Pred): Pred => (v) => Array.isArray(v) && v.every(p)
 const rec = (p: Pred): Pred => (v) => isObj(v) && Object.values(v).every(p)
@@ -101,11 +105,11 @@ const obj = (shape: Record<string, Pred>): Pred => (v) => isObj(v) && Object.ent
 
 const claimShape = obj({
   schemaVersion: num, kind: str, claimId: str, createdOn: str, submittedOn: str,
-  officer: obj({ name: str, designation: str, employeeId: str, payLevel: num, basicPay: num, headquarters: str }),
+  officer: obj({ name: str, designation: str, employeeId: str, payLevel: level, basicPay: num, headquarters: str }),
   journeys: arr(obj({
-    id: str, from: str, to: str, mode: str, travelClass: str, departure: str, arrival: str, farePaid: num, ticketNo: str,
-    bookingAgent: opt(str), boardingPassAttached: opt(bool), entitledClassFare: opt(num), airPermission: opt(str),
-    km: opt(num), notifiedRatePerKm: opt(num), trainType: opt(str), railConnected: opt(bool),
+    id: str, from: str, to: str, mode: oneOf('air', 'train', 'road'), travelClass: str, departure: str, arrival: str, farePaid: num, ticketNo: str,
+    bookingAgent: opt(str), boardingPassAttached: opt(bool), entitledClassFare: opt(num), airPermission: opt(oneOf('yes', 'no')),
+    km: opt(num), notifiedRatePerKm: opt(num), trainType: opt(oneOf('regular', 'premium')), railConnected: opt(bool),
   })),
   hotelStays: arr(obj({
     id: str, checkIn: str, checkOut: str, amountPaid: num, hotelName: str, city: str, billAttached: bool, gstPaid: opt(num),
@@ -154,7 +158,11 @@ export function decodeBill(text: string): DecodeResult {
   }
   const claim = migrateClaim(parsed.claim)
   if (!claimShape(claim) || !printedShape(parsed.printed)) return { ok: false, reason: 'damaged' }
-  return { ok: true, payload: { v: 1, claim: claim as unknown as Claim, printed: parsed.printed as PrintedSnapshot } }
+  // Only the checker decides flagged items. Decisions inside an incoming bill cannot be trusted, so they are dropped
+  // (the figures then differ from the printed ones, and the checker sees it).
+  const typed = claim as unknown as Claim
+  const strippedDecisions = Object.keys(typed.decisions).length
+  return { ok: true, payload: { v: 1, claim: { ...typed, decisions: {} }, printed: parsed.printed as PrintedSnapshot, strippedDecisions } }
 }
 
 /** Does this text fit in one QR code of at most `maxVersion` (1-40)? */

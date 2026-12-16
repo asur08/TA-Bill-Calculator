@@ -1,9 +1,14 @@
 /** Checks a claim is complete and sensible before the engine runs. Field paths match the form, e.g. journeys.0.arrival. */
-import { formatDate, isLocalDate, isLocalDateTime, toMinutes } from './datetime'
+import { daysBetween, formatDate, isLocalDate, isLocalDateTime, toMinutes } from './datetime'
 import { EARLIEST_RATE_DATE } from './rates'
 import { AIR_CLASSES, ROAD_KINDS, TRAIN_CLASSES, type Claim, type ValidationError } from './types'
 
 const blank = (s: string | undefined) => !s || s.trim() === ''
+/** Hard limits that keep the engine working on a sensible number of days, however a date was typed or edited. */
+const MAX_JOURNEY_DAYS = 31
+const MAX_SPAN_DAYS = 366
+const MAX_HOTEL_NIGHTS = 120
+
 const isMoney = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0
 
 export function validateClaim(claim: Claim): ValidationError[] {
@@ -31,6 +36,7 @@ export function validateClaim(claim: Claim): ValidationError[] {
 
   if (claim.journeys.length === 0) err('journeys', 'Add at least one journey')
   unique(claim.journeys, 'journeys')
+  let tooLong = false
   claim.journeys.forEach((j, i) => {
     const at = (f: string) => `journeys.${i}.${f}`
     if (blank(j.from)) err(at('from'), 'Enter where the journey starts')
@@ -44,7 +50,12 @@ export function validateClaim(claim: Claim): ValidationError[] {
     }
     if (depOk && arrOk && toMinutes(j.arrival) <= toMinutes(j.departure)) {
       err(at('arrival'), 'Arrival must be after departure')
+    } else if (depOk && arrOk && toMinutes(j.arrival) - toMinutes(j.departure) > MAX_JOURNEY_DAYS * 1440) {
+      err(at('arrival'), `A single journey cannot last more than ${MAX_JOURNEY_DAYS} days. Check the arrival date`)
+      tooLong = true
     }
+    if (j.trainType !== undefined && j.trainType !== 'regular' && j.trainType !== 'premium') err(at('trainType'), 'Choose a regular or premium train')
+    if (j.airPermission !== undefined && j.airPermission !== 'yes' && j.airPermission !== 'no') err(at('airPermission'), 'Answer yes or no')
     const classes: string[] = j.mode === 'air' ? AIR_CLASSES : j.mode === 'train' ? TRAIN_CLASSES : j.mode === 'road' ? ROAD_KINDS : []
     if (!classes.includes(j.travelClass)) err(at('travelClass'), 'Choose a class that suits the mode of travel')
     else if (j.travelClass === 'EC' && j.trainType !== 'premium') err(at('travelClass'), 'Executive class is only on Premium, Shatabdi, Rajdhani and similar trains')
@@ -53,6 +64,13 @@ export function validateClaim(claim: Claim): ValidationError[] {
     if (j.notifiedRatePerKm !== undefined) money(at('notifiedRatePerKm'), j.notifiedRatePerKm, 'Rate per km')
     if (j.km !== undefined && !(typeof j.km === 'number' && Number.isFinite(j.km) && j.km >= 0)) err(at('km'), 'Km must be zero or more')
   })
+
+  const valid = claim.journeys.filter((j) => isLocalDateTime(j.departure) && isLocalDateTime(j.arrival))
+  if (!tooLong && valid.length > 1) {
+    const first = valid.map((j) => j.departure).sort()[0]
+    const last = valid.map((j) => j.arrival).sort().at(-1)!
+    if (daysBetween(first.slice(0, 10), last.slice(0, 10)) > MAX_SPAN_DAYS) err('journeys', 'The journeys span more than a year. Check the dates')
+  }
 
   unique(claim.hotelStays, 'hotelStays')
   claim.hotelStays.forEach((s, i) => {
@@ -63,6 +81,7 @@ export function validateClaim(claim: Claim): ValidationError[] {
     else if (s.checkIn < EARLIEST_RATE_DATE) err(at('checkIn'), `These rules apply to stays from ${formatDate(EARLIEST_RATE_DATE)}`)
     if (!outOk) err(at('checkOut'), 'Enter the check-out date')
     else if (inOk && s.checkOut <= s.checkIn) err(at('checkOut'), 'Check-out must be after check-in')
+    else if (inOk && daysBetween(s.checkIn, s.checkOut) > MAX_HOTEL_NIGHTS) err(at('checkOut'), `A hotel stay cannot be more than ${MAX_HOTEL_NIGHTS} nights. Check the dates`)
     if (blank(s.hotelName)) err(at('hotelName'), 'Enter the hotel name')
     if (blank(s.city)) err(at('city'), 'Enter the city')
     money(at('amountPaid'), s.amountPaid, 'Hotel amount')

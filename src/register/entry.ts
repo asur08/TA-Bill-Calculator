@@ -50,3 +50,16 @@ export function entryFrom(claim: Claim, result: ClaimResult, passedAt: LocalDate
     claim,
   }
 }
+
+function canonical(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`
+  if (v !== null && typeof v === 'object') {
+    return `{${Object.keys(v).sort().filter((k) => (v as Record<string, unknown>)[k] !== undefined).map((k) => `${JSON.stringify(k)}:${canonical((v as Record<string, unknown>)[k])}`).join(',')}}`
+  }
+  return JSON.stringify(v)
+}
+
+/** Is this the same bill? (Field order and the checker's decisions do not matter.) Used to tell "already passed" from "another bill with the same claim ID". */
+export function sameClaimContent(a: Claim, b: Claim): boolean {
+  return canonical({ ...a, decisions: {} }) === canonical({ ...b, decisions: {} })
+}

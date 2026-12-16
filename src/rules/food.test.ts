@@ -57,6 +57,31 @@ describe('food allowance by calendar day (OM para 2 E(iv), E(v))', () => {
     expect(amounts(level5AirClaim())).toEqual([18750])
   })
 
+  test('two tours in one claim: no food for the days at home between them', () => {
+    const leg = (id: string, from: string, to: string, dep: string, arr: string) => journey({ id, from, to, departure: dep, arrival: arr })
+    const c = makeClaim({ journeys: [
+      leg('a', 'Kochi', 'Bengaluru', '2026-02-01T08:00', '2026-02-01T20:00'),
+      leg('b', 'Bengaluru', 'Kochi', '2026-02-02T08:00', '2026-02-02T20:00'),
+      leg('c', 'Kochi', 'Chennai', '2026-02-10T08:00', '2026-02-10T20:00'),
+      leg('d', 'Chennai', 'Kochi', '2026-02-11T08:00', '2026-02-11T20:00'),
+    ] })
+    expect(foodLines(c).map((l) => l.date)).toEqual(['2026-02-01', '2026-02-02', '2026-02-10', '2026-02-11'])
+  })
+
+  test('two absences on one day: the hours are added before the slab is chosen', () => {
+    const leg = (id: string, from: string, to: string, dep: string, arr: string) => journey({ id, from, to, departure: dep, arrival: arr })
+    const c = makeClaim({ journeys: [
+      leg('a', 'Kochi', 'Thrissur', '2026-02-02T06:00', '2026-02-02T08:00'),
+      leg('b', 'Thrissur', 'Kochi', '2026-02-02T09:00', '2026-02-02T11:00'),
+      leg('c', 'Kochi', 'Alappuzha', '2026-02-02T15:00', '2026-02-02T17:00'),
+      leg('d', 'Alappuzha', 'Kochi', '2026-02-02T17:30', '2026-02-02T19:30'),
+    ] })
+    const [line] = foodLines(c)
+    expect(foodLines(c)).toHaveLength(1)
+    expect(line.allowed).toBe(70000) // 9 h 30 min away in total: the 6 to 12 hour slab
+    expect(line.reason).toMatch(/9 h 30 min/)
+  })
+
   test('no journeys means no food lines', () => {
     expect(foodLines(makeClaim())).toEqual([])
   })

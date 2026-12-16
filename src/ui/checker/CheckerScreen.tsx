@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { compareWithPrinted, decodeBill, type PrintedSnapshot } from '../../codec/codec'
-import { entryFrom, type RegisterEntry } from '../../register/entry'
-import { findRegisterOverlaps } from '../../register/overlap'
+import { entryFrom, sameClaimContent, type RegisterEntry } from '../../register/entry'
+import { findRegisterOverlaps, findSharedDays } from '../../register/overlap'
 import type { Register } from '../../register/register'
-import { calculateClaim, type Claim, type Decision, type Settings } from '../../rules'
+import { calculateClaim, formatDate, type Claim, type Decision, type Settings } from '../../rules'
 import { nowLocal } from '../claimFactory'
 import { formatDateTime } from '../format'
 import { decodeFailureMessage } from '../messages'
@@ -14,10 +14,10 @@ import { DiffTable } from './DiffTable'
 import { QrScan } from './QrScan'
 import { scanImageFile } from './scanImage'
 
-interface Loaded { claim: Claim; printed: PrintedSnapshot }
+interface Loaded { claim: Claim; printed: PrintedSnapshot; strippedDecisions: number }
 
 /** For the accounts section: load a bill, recalculate it with this computer's settings, compare, and decide flagged items. */
-export function CheckerScreen({ settings, register }: { settings: Settings; register: Register }) {
+export function CheckerScreen({ settings, register, active = true }: { settings: Settings; register: Register; /** False while another screen is shown: the camera is switched off. */ active?: boolean }) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [decisions, setDecisions] = useState<Record<string, Decision>>({})
   const [message, setMessage] = useState('')
@@ -38,7 +38,7 @@ export function CheckerScreen({ settings, register }: { settings: Settings; regi
       setMessage(decodeFailureMessage('damaged'))
       return
     }
-    setLoaded({ claim: r.payload.claim, printed: r.payload.printed })
+    setLoaded({ claim: r.payload.claim, printed: r.payload.printed, strippedDecisions: r.payload.strippedDecisions })
     setDecisions({})
     setMessage('')
     setCamera(false)
@@ -77,6 +77,10 @@ export function CheckerScreen({ settings, register }: { settings: Settings; regi
     }
   }, [loaded, decisions, settings])
 
+  useEffect(() => {
+    if (!active) setCamera(false)
+  }, [active])
+
   // Is this bill already in the register?
   const claimId = loaded?.claim.claimId
   useEffect(() => {
@@ -87,6 +91,7 @@ export function CheckerScreen({ settings, register }: { settings: Settings; regi
     return () => { on = false }
   }, [claimId, register])
 
+  const sameBill = !!existing && !!loaded && sameClaimContent(existing.claim, loaded.claim)
   const canPass = !!view && view.final.errors.length === 0 && !existing
 
   const save = async (entry: RegisterEntry) => {
@@ -110,7 +115,11 @@ export function CheckerScreen({ settings, register }: { settings: Settings; regi
       const issues: string[] = []
       const pending = view.final.flags.filter((f) => f.decided === undefined).length
       if (pending > 0) issues.push(`${pending} flagged ${pending === 1 ? 'item is' : 'items are'} still undecided, so the figures are provisional.`)
-      for (const o of findRegisterOverlaps(await register.list(), entry)) {
+      const saved = await register.list()
+      for (const o of findSharedDays(saved, entry)) {
+        issues.push(`This officer's bill ${o.entry.claimId} shares the calendar day ${o.dates.map(formatDate).join(', ')} with this one. Food is paid per calendar day, so check that day is not claimed twice.`)
+      }
+      for (const o of findRegisterOverlaps(saved, entry)) {
         issues.push(`This officer already has bill ${o.claimId} with overlapping dates (${formatDateTime(o.tourStart)} to ${formatDateTime(o.tourEnd)}).`)
       }
       if (issues.length > 0) setConfirm({ entry, issues })
@@ -142,15 +151,25 @@ export function CheckerScreen({ settings, register }: { settings: Settings; regi
       {loaded && view && (
         <section aria-labelledby="bill-h">
           <h3 id="bill-h">Bill {loaded.claim.claimId} — {loaded.claim.officer.name}</h3>
+          {loaded.strippedDecisions > 0 && (
+            <p role="alert" className="error">
+              This bill carried {loaded.strippedDecisions} {loaded.strippedDecisions === 1 ? 'decision' : 'decisions'} on flagged items. Decisions can only be made here, so they were ignored. Check the figures below.
+            </p>
+          )}
           {view.comparison && <DiffTable comparison={view.comparison} />}
           <DecisionPanel flags={view.final.flags} onDecide={(id, choice) => setDecisions((d) => ({ ...d, [id]: choice }))} />
           <ResultView claim={view.decided} result={view.final} showActions={false} />
 
           <section aria-labelledby="pass-h" className="pass">
             <h3 id="pass-h">Pass the bill</h3>
-            {existing && (
+            {existing && sameBill && (
               <p className="ok">
                 This bill was passed on {formatDateTime(existing.passedAt)} and is in the register. <a href="#/register">Open the register</a>
+              </p>
+            )}
+            {existing && !sameBill && (
+              <p role="alert" className="error">
+                A different bill with the claim ID {existing.claimId} was already passed on {formatDateTime(existing.passedAt)}. The officer must start a new claim so that this bill gets its own claim ID.
               </p>
             )}
             {view.final.errors.length > 0 && <p className="error">This bill cannot be passed until its problems are fixed.</p>}

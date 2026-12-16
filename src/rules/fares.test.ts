@@ -206,6 +206,15 @@ describe('journeyInputs: which extra questions the form should ask', () => {
     expect(journeyInputs(journey({ mode: 'road', travelClass: 'ownCar', railConnected: true }), 7).askEntitledFare).toBe(false)
   })
 
+  test('a date before the rates start, or a pay level outside 1-18, never throws (it used to blank the whole form)', () => {
+    expect(() => journeyInputs(trainJourney({ departure: '2016-05-01T10:00' }), 7)).not.toThrow()
+    expect(() => journeyInputs(airJourney({ departure: '0202-05-01T10:00' }), 5)).not.toThrow()
+    for (const level of [0, 19, 7.5, NaN]) {
+      expect(journeyInputs(airJourney(), level)).toEqual({ askAirPermission: false, askEntitledFare: false, entitledFareFor: null })
+    }
+    expect(journeyInputs(trainJourney({ trainType: 'rocket' as never, travelClass: '1AC' }), 7).entitledFareFor).toBe('higher') // treated as a regular train
+  })
+
   test('a journey with no date yet does not throw', () => {
     expect(() => journeyInputs(trainJourney({ departure: '' }), 7)).not.toThrow()
   })

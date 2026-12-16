@@ -26,6 +26,7 @@ function save(c: Claim): void {
 export function useDraft(): [Claim, (c: Claim) => void, () => void] {
   const [claim, setState] = useState<Claim>(load)
   const set = useCallback((c: Claim) => { setState(c); save(c) }, [])
-  const reset = useCallback(() => set(fresh()), [set])
+  // A new claim gets a new claim ID and nothing carried over, except who the officer is.
+  const reset = useCallback(() => set({ ...fresh(), officer: claim.officer }), [set, claim.officer])
   return [claim, set, reset]
 }
