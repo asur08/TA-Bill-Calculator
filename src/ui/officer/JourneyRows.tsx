@@ -55,9 +55,10 @@ export function JourneyRows({ claim, set, err }: Props) {
         const need = journeyInputs(j, level)
         const mileageKind = j.mode === 'road' && ['ownCar', 'taxi', 'auto', 'ownTwoWheeler'].includes(j.travelClass)
         const busKind = j.mode === 'road' && (j.travelClass === 'bus' || j.travelClass === 'acBus')
+        const canBeLocal = j.mode === 'road' && j.travelClass !== 'deptVehicle'
 
         const changeMode = (mode: Mode) => {
-          const { reportingTime: _r, bookingAgent: _a, boardingPassAttached: _b, entitledClassFare: _c, airPermission: _d, km: _e, notifiedRatePerKm: _f, trainType: _g, railConnected: _h, ...rest } = j
+          const { local: _l, localKm: _k, reportingTime: _r, bookingAgent: _a, boardingPassAttached: _b, entitledClassFare: _c, airPermission: _d, km: _e, notifiedRatePerKm: _f, trainType: _g, railConnected: _h, ...rest } = j
           replace(i, { ...rest, mode, travelClass: DEFAULT_CLASS[mode], ...(mode === 'train' ? { trainType: 'regular' as const } : {}) })
         }
         const togglePremium = (premium: boolean) =>
@@ -73,7 +74,7 @@ export function JourneyRows({ claim, set, err }: Props) {
               <SelectField
                 label={j.mode === 'road' ? 'Kind of road travel' : 'Class travelled'}
                 value={j.travelClass}
-                onChange={(v) => up({ travelClass: v as Journey['travelClass'] })}
+                onChange={(v) => up({ travelClass: v as Journey['travelClass'], ...(v === 'deptVehicle' ? { local: undefined, localKm: undefined } : {}) })}
                 options={classOptions(j)}
                 error={err(at('travelClass'))}
               />
@@ -140,6 +141,25 @@ export function JourneyRows({ claim, set, err }: Props) {
                   onChange={(v) => up({ notifiedRatePerKm: v === 0 ? undefined : v })}
                 />
               </div>
+            )}
+
+            {canBeLocal && (
+              <>
+                <CheckField
+                  label="Local journey: inside the city or town limits of the office"
+                  hint="For example, office at Kaloor and duty at Aluva. Tick each leg that is local (going and coming back). Food is paid at half rate and no hotel is paid. If the duty place is within 8 km of the office, no daily allowance is paid. Other journeys of the same claim are not affected."
+                  checked={!!j.local}
+                  onChange={(v) => (v ? up({ local: true }) : up({ local: false, localKm: undefined }))}
+                />
+                {j.local && (
+                  <NumberField
+                    label="Distance from the office to the duty place (km)"
+                    value={j.localKm}
+                    onChange={(v) => up({ localKm: v })}
+                    error={err(at('localKm'))}
+                  />
+                )}
+              </>
             )}
 
             {busKind && (

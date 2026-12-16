@@ -39,7 +39,7 @@ export function emptyClaim(today: LocalDate, claimId: string): Claim {
     journeys: [],
     hotelStays: [],
     localTaxi: [],
-    other: { freeMealsAndStay: false, advance: 0, leaveCombined: false, onTraining: false },
+    other: { advance: 0, leaveCombined: false, onTraining: false },
     decisions: {},
   }
 }

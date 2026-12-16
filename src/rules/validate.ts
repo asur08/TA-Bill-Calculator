@@ -61,6 +61,9 @@ export function validateClaim(claim: Claim): ValidationError[] {
         err(at('reportingTime'), `Reporting time should be within ${MAX_REPORTING_HOURS} hours before take-off. Check the date`)
       }
     }
+    if (j.mode === 'road' && j.local && !(typeof j.localKm === 'number' && Number.isFinite(j.localKm) && j.localKm > 0)) {
+      err(at('localKm'), 'Enter the distance from the office to the duty place in km')
+    }
     if (j.trainType !== undefined && j.trainType !== 'regular' && j.trainType !== 'premium') err(at('trainType'), 'Choose a regular or premium train')
     if (j.airPermission !== undefined && j.airPermission !== 'yes' && j.airPermission !== 'no') err(at('airPermission'), 'Answer yes or no')
     const classes: string[] = j.mode === 'air' ? AIR_CLASSES : j.mode === 'train' ? TRAIN_CLASSES : j.mode === 'road' ? ROAD_KINDS : []
@@ -105,9 +108,6 @@ export function validateClaim(claim: Claim): ValidationError[] {
   })
 
   money('other.advance', claim.other.advance, 'Advance')
-  if (claim.other.localJourney) {
-    const km = claim.other.localDutyKm
-    if (!(typeof km === 'number' && Number.isFinite(km) && km > 0)) err('other.localDutyKm', 'Enter the distance from the office to the duty place in km')
-  }
+
   return errors
 }

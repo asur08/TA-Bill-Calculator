@@ -33,6 +33,27 @@ the scheduled landing (the actual landing if the flight was more than 15 minutes
 The ride to the airport before the flight and home after it are not counted as time away (their fares are still paid).
 Trains and buses are unchanged: time away counts from the first departure entered.
 
+**Local journeys** (SR 71 note 3; DoE letter No. 904302/2018-E.IV dt 12.09.2018) are marked **leg by leg**, so one claim
+can hold local journeys and outstation tours together. On a road journey inside the city or town limits of the office
+(for example, office at Kaloor and duty at Aluva) the officer ticks "Local journey" and enters the distance from the
+office to the duty place; a local trip has two legs (going and coming back), so both are ticked. Beyond 8 km: food at
+half the tour rate (15%, 35% or 50%), no hotel for those nights, local taxi as usual, and own-vehicle km paid up to the
+office-to-duty-place distance (SR 46 note 11). Within 8 km: no daily allowance, no mileage for an own vehicle; a hired
+taxi, auto or bus is paid the fare. A stay away counts as local only if *every* journey in it is ticked; a local leg
+inside a longer tour is part of the tour. When a local trip and an outstation trip fall on the same calendar day, each
+is paid by its own rule and the two are added up, but never to more than one full day's food. Headquarters must be
+written the same way on the journeys that come back to it (for example "Kochi"), because that is how the app knows
+one stay away has ended and the next has begun.
+
+**Department vehicle:** choosing "Road → Department vehicle" for a journey pays nothing for that journey (no fare, no
+mileage, whatever is typed in). Daily allowance for the time away is not affected. The Employee ID is optional; without
+it the register tells officers apart by name.
+
+**Flights** (SR 71 note 1): time away starts at the *reporting time* printed on the ticket, not at take-off, and ends at
+the scheduled landing (the actual landing if the flight was more than 15 minutes late — the officer enters that time).
+The ride to the airport before the flight and home after it are not counted as time away (their fares are still paid).
+Trains and buses are unchanged: time away counts from the first departure entered.
+
 **Local journeys** (SR 71 note 3; DoE letter No. 904302/2018-E.IV dt 12.09.2018): when the duty place is inside the
 city or town limits of the office (for example, office at Kaloor and duty at Aluva), the officer ticks "Local journey"
 and enters the distance from the office. Beyond 8 km: food at half the tour rate (15%, 35% or 50%), no hotel, local

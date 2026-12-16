@@ -145,7 +145,7 @@ export function TaBillForm({ claim, result, qr }: Props) {
         />
         <Sub n="(a)" hi="केवल भोजन" en="Board only"><Blank /></Sub>
         <Sub n="(b)" hi="केवल आवास" en="Lodging only"><Blank /></Sub>
-        <Sub n="(c)" hi="भोजन और आवास" en="Boarding & Lodging">{f.freeBoardDates ?? 'Nil'}</Sub>
+        <Sub n="(c)" hi="भोजन और आवास" en="Boarding & Lodging"><Blank /></Sub>
 
         <Item
           n="9"

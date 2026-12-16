@@ -62,13 +62,6 @@ describe('Part A, items 6 to 12', () => {
     expect(air.air).toEqual({ agents: 'Balmer Lawrie' })
   })
 
-  test('free meals and stay: the tour dates under boarding and lodging', () => {
-    const c = test1Claim()
-    expect(form(c).freeBoardDates).toBeNull()
-    c.other.freeMealsAndStay = true
-    expect(form(c).freeBoardDates).toBe('18.01.2026 to 20.01.2026')
-  })
-
   test('hotel stays with the daily rate and the total paid', () => {
     const f = form(test1Claim())
     expect(f.hotels).toEqual([{ from: '18.01.2026', to: '20.01.2026', name: 'Hotel Test, Bengaluru', dailyRate: 120000, total: 240000 }])
@@ -118,6 +111,14 @@ describe('Part B: the Bill Section figures', () => {
     const b = form(c).partB
     expect(b.fares).toBe(150000)
     expect(b).toMatchObject({ mileageKm: 100, mileageRate: 3000, mileage: 300000 })
+  })
+
+  test('a local leg is paid up to the office-to-duty-place distance; Part B shows those km, not the km run', () => {
+    const c = makeClaim({ journeys: [
+      journey({ id: 'l1', from: 'Kochi', to: 'Aluva', mode: 'road', travelClass: 'ownCar', km: 25, local: true, localKm: 18, departure: '2026-02-02T09:00', arrival: '2026-02-02T10:00' }),
+      journey({ id: 'r1', from: 'Aluva', to: 'Kochi', mode: 'road', travelClass: 'ownCar', km: 100, departure: '2026-02-02T12:00', arrival: '2026-02-02T15:00' }),
+    ] })
+    expect(form(c).partB).toMatchObject({ mileageKm: 118, mileage: 118 * 3000 })
   })
 
   test('different rates per km: no single rate is printed', () => {

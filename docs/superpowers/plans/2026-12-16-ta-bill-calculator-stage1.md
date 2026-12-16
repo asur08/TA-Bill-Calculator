@@ -620,3 +620,23 @@ Asked by the office: Employee ID is no longer required; a "Department vehicle" k
 8. With no Employee ID, the register and the overlap warning match an officer by **name** (ignoring case and spaces); an
    officer with an ID and one without never match, even with the same name. Cost if wrong: the same officer entered once
    with an ID and once without will not be warned about overlapping dates.
+
+## Free meals and stay removed; local journey marked per leg
+
+Asked by the office: remove the "free meals and stay" option (not relevant). This withdraws the brief's spec test 4
+(food and hotel 0 with free meals and stay, taxi still paid). A bill made before, which still carries the old field, is
+simply worked out as a normal claim (so the checker will show the food and hotel it used to leave out). Item 8 of the
+printed form stays, as dotted lines for the officer to fill by hand.
+
+The local journey is no longer one tick for the whole claim: each **road journey leg** carries "Local journey" and its
+own distance from the office. Answered by the office: a calendar day with both a local trip and an outstation trip is paid
+trip by trip (each by its own rule, added up, never more than one full day's food); the officer ticks each leg.
+
+9. A stay away is local only if every leg in it is ticked; a local leg inside a longer stay is part of the tour (full
+   rates for the whole stay). Cost if wrong: an officer who ticks the first leg of a long tour gets no half-rate on it.
+10. Hotel nights are checked one by one: a night on a day the officer is away only on local trips gets no hotel; nights of
+    the same stay on tour days are paid. Local taxi is refused only on a day that has local trips within 8 km and nothing else.
+11. Two outstation trips on the same calendar day still have their hours added together (left as it was; the office
+    judged it a rare case, as such trips are normally separate bills). Between separate bills, the register's
+    "shares a day" note is what catches a second day's food for the same date.
+12. Only road journeys can be local (a metro or suburban train inside the city should be entered as a bus or auto).

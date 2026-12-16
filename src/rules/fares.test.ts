@@ -265,7 +265,7 @@ describe('department vehicle: the journey costs the officer nothing, so no TA fo
 
   test('still 0 for a local journey within 8 km or beyond it', () => {
     for (const km of [5, 18]) {
-      const c = makeClaim({ other: { localJourney: true, localDutyKm: km }, journeys: [dept({ km: 18 })] })
+      const c = makeClaim({ journeys: [dept({ km: 18, local: true, localKm: km })] })
       expect(fareLines(c).lines[0]).toMatchObject({ allowed: 0, ruleId: 'DEPT_VEHICLE' })
     }
   })

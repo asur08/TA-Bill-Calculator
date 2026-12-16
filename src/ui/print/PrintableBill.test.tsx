@@ -125,6 +125,16 @@ describe('the office form: TA Bill for Tour', () => {
   })
 })
 
+describe('item 8 of the form (free board and lodging)', () => {
+  test('is left as three dotted lines for the officer to fill by hand; the app prints nothing there', () => {
+    bill(test1Claim())
+    const page = screen.getByRole('region', { name: 'Part A, items 6 to 9' })
+    for (const row of ['Board only', 'Lodging only', 'Boarding & Lodging']) {
+      expect(within(page).getByText(row).closest('.sub-item')?.querySelector('.item-value')?.textContent).toBe('')
+    }
+  })
+})
+
 describe('no employee ID, and a department vehicle', () => {
   test('without an employee ID nothing says "Employee ID" and no empty brackets are printed', () => {
     const c = test1Claim()

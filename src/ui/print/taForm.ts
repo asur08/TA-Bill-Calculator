@@ -3,7 +3,7 @@
  * (Part A items 5 to 12, Part B). Pure: the printed form only lays these out.
  */
 import {
-  CLASS_NAMES, dateOf, daysBetween, formatDate, formatDateTime, formatRupees, getDailyRates, getEntitlement, localDuty, toMinutes, tourSpan,
+  CLASS_NAMES, dateOf, daysBetween, formatDate, formatDateTime, formatRupees, getDailyRates, getEntitlement, localLeg, toMinutes,
   type Claim, type ClaimResult, type Journey, type Paise,
 } from '../../rules'
 
@@ -46,7 +46,6 @@ export interface TaForm {
   air: { agents: string } | null
   rail: boolean
   roadModes: string | null
-  freeBoardDates: string | null
   hotels: { from: string; to: string; name: string; dailyRate: Paise; total: Paise }[]
   hotelTotal: Paise
   higherClass: { date: string; from: string; to: string; mode: string; entitled: string; travelled: string; fare: Paise }[]
@@ -137,7 +136,6 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
 
   const airLegs = legs.filter((j) => j.mode === 'air')
   const roadLegs = legs.filter((j) => j.mode === 'road')
-  const span = tourSpan(claim)
 
   const hotels = claim.hotelStays.map((s) => {
     const nights = Math.max(1, daysBetween(s.checkIn, s.checkOut))
@@ -159,11 +157,13 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
     .map((j) => ({ date: formatDate(dateOf(j.departure)), from: j.from, to: j.to, fare: j.farePaid }))
 
   // Part B: own vehicle, taxi and auto paid by the km go under road mileage; every other fare under (a).
-  const local = localDuty(claim)
   const mileageLegs = legs.filter((j) => j.mode === 'road' && MILEAGE_KINDS.includes(j.travelClass) && fareLine(j)?.ruleId === 'ROAD_MILEAGE')
   const mileage = mileageLegs.reduce((sum, j) => sum + (fareLine(j)?.allowed ?? 0), 0)
   const fares = result.subtotals.fare - mileage
-  const mileageKm = mileageLegs.reduce((sum, j) => sum + (local ? Math.min(j.km ?? 0, local.km) : (j.km ?? 0)), 0)
+  const mileageKm = mileageLegs.reduce((sum, j) => {
+    const l = localLeg(j)
+    return sum + (l && !l.within8km ? Math.min(j.km ?? 0, l.km) : (j.km ?? 0))
+  }, 0)
   const rates = unique(mileageLegs.map((j) => String(mileageRateOf(j, level))))
 
   const byRate = new Map<Paise, number>()
@@ -178,7 +178,6 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
     air: airLegs.length > 0 ? { agents: unique(airLegs.map((j) => j.bookingAgent ?? '')).join(', ') } : null,
     rail: legs.some((j) => j.mode === 'train'),
     roadModes: roadLegs.length > 0 ? unique(roadLegs.map((j) => nameOf(j.travelClass))).join(', ') : null,
-    freeBoardDates: claim.other.freeMealsAndStay && span ? `${formatDate(span.firstDate)} to ${formatDate(span.lastDate)}` : null,
     hotels,
     hotelTotal: hotels.reduce((sum, h) => sum + h.total, 0),
     higherClass,

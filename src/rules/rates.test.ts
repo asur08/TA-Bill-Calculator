@@ -141,14 +141,13 @@ describe('rule references', () => {
       expect(ruleLabel(id)).not.toMatch(/para/)
     }
   })
-  test('free board cites the 01.02.2018 OM and GST is marked TO CONFIRM', () => {
-    expect(RULES.FREE_BOARD.source).toMatch(/01\.02\.2018/)
+  test('GST and the X-class limit are marked TO CONFIRM', () => {
     expect(ruleLabel('HOTEL_GST')).toMatch(/TO CONFIRM/)
     expect(ruleLabel('HOTEL_XCITY')).toMatch(/TO CONFIRM/)
   })
   test('every rule has a title and a source', () => {
     const ids = Object.keys(RULES) as RuleId[]
-    expect(ids).toHaveLength(31)
+    expect(ids).toHaveLength(30)
     for (const id of ids) {
       expect(RULES[id].title.length).toBeGreaterThan(3)
       expect(RULES[id].source.length).toBeGreaterThan(3)

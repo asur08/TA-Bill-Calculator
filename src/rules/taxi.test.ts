@@ -13,11 +13,6 @@ describe('local taxi (OM para 2 E(i), E(iii))', () => {
     expect(allowed(test1Claim())).toEqual([28125, 28125, 28125])
   })
 
-  test('spec test 4: free meals and stay do not stop the taxi', () => {
-    const c = test1Claim()
-    expect(allowed({ ...c, other: { ...c.other, freeMealsAndStay: true } })).toEqual([28125, 28125, 28125])
-  })
-
   test('an amount below the daily limit is allowed in full', () => {
     expect(allowed(claimWith(7, { amount: 20000 }))).toEqual([20000])
   })

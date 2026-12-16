@@ -2,6 +2,7 @@
 import { dateOf } from './datetime'
 import { formatRupees } from './money'
 import { getDailyRates, LOCAL_JOURNEY } from './rates'
+import { localLeg } from './tour'
 import type { Journey, Paise, RuleId, Warning } from './types'
 
 export interface RoadFare { allowed: Paise; reason: string; ruleId: RuleId; warnings: Warning[] }
@@ -9,8 +10,8 @@ export interface RoadFare { allowed: Paise; reason: string; ruleId: RuleId; warn
 /** Level 5 and below are entitled to AC-III / Chair car, not AC-II: an AC bus is not theirs where there is no rail (A(iii)(a)). */
 const AC_BUS_MIN_LEVEL = 6
 
-/** `local`: the claim is a local journey with the duty place this many km from the office (SR 46 note 11, SR 71). */
-export function roadFare(j: Journey, level: number, local?: { km: number; within8km: boolean } | null): RoadFare {
+export function roadFare(j: Journey, level: number): RoadFare {
+  const local = localLeg(j) // a local journey: inside the city of the office (SR 46 note 11, SR 71)
   const kind = j.travelClass
   const warnings: Warning[] = []
 

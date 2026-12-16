@@ -2,12 +2,12 @@
 import { formatDate } from './datetime'
 import { formatRupees } from './money'
 import { getDailyRates, LOCAL_JOURNEY } from './rates'
-import { localDuty } from './tour'
+import { awayOn } from './tour'
 import type { Claim, LineResult } from './types'
 
 export function taxiLines(claim: Claim): LineResult[] {
   const level = claim.officer.payLevel
-  const local = localDuty(claim)
+  const awayAt = awayOn(claim)
   return claim.localTaxi.map((t) => {
     const rule = getDailyRates(level, t.date).taxi
     const base = {
@@ -18,10 +18,12 @@ export function taxiLines(claim: Claim): LineResult[] {
       claimed: t.amount,
     }
 
-    if (local?.within8km) {
+    // A day spent only on local journeys to a duty place within 8 km earns no daily allowance, so no taxi either.
+    const away = awayAt(t.date)
+    if (away && away.tour === 0 && away.local === 0 && away.local8 > 0) {
       return {
         ...base, allowed: 0, ruleId: 'LOCAL_WITHIN_8KM',
-        reason: `Duty place ${local.km} km from the office, not beyond ${LOCAL_JOURNEY.minKm} km: no daily allowance, so no local taxi`,
+        reason: `Local journey to a duty place not beyond ${LOCAL_JOURNEY.minKm} km from the office: no daily allowance, so no local taxi`,
       } satisfies LineResult
     }
 

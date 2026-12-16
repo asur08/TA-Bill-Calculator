@@ -86,15 +86,6 @@ describe('food allowance by calendar day (OM para 2 E(iv), E(v))', () => {
     expect(foodLines(makeClaim())).toEqual([])
   })
 
-  test('free meals and stay: food is 0 under FREE_BOARD, and the amount that would have been paid is shown', () => {
-    const base = test1Claim()
-    const free = foodLines({ ...base, other: { ...base.other, freeMealsAndStay: true } })
-    expect(free.map((l) => l.allowed)).toEqual([0, 0, 0])
-    expect(free.map((l) => l.claimed)).toEqual([70000, 100000, 70000])
-    expect(free[0].ruleId).toBe('FREE_BOARD')
-    expect(free[0].reason).toMatch(/free meals and stay/i)
-  })
-
   test('each line names its day, rule and a reason in plain words', () => {
     const first = foodLines(test1Claim())[0]
     expect(first.id).toBe('food:2026-01-18')

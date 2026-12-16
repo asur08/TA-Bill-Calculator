@@ -151,6 +151,37 @@ describe('journeys', () => {
     expect(screen.getByText(/screenshot/i)).toBeInTheDocument()
   })
 
+  test('a road journey can be marked local, with its own distance from the office; each journey on its own', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    expect(screen.queryByLabelText(/Local journey/)).toBeNull() // trains cannot be local
+    await user.selectOptions(screen.getByLabelText('Mode of travel'), 'road')
+    expect(screen.queryByLabelText(/Distance from the office/)).toBeNull()
+    await user.click(screen.getByLabelText(/Local journey/))
+    await user.type(screen.getByLabelText(/Distance from the office/), '18')
+    expect(latest.journeys[0]).toMatchObject({ local: true, localKm: 18 })
+    // a second journey is separate: not local until its own tick
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    await user.selectOptions(screen.getAllByLabelText('Mode of travel')[1], 'road')
+    expect(screen.getAllByLabelText(/Local journey/)[1]).not.toBeChecked()
+    expect(latest.journeys[1].local).toBeUndefined()
+    // unticking clears the distance; changing to a train clears both
+    await user.click(screen.getAllByLabelText(/Local journey/)[0])
+    expect(latest.journeys[0].local).toBe(false)
+    expect(latest.journeys[0].localKm).toBeUndefined()
+    await user.click(screen.getAllByLabelText(/Local journey/)[0])
+    await user.selectOptions(screen.getAllByLabelText('Mode of travel')[0], 'train')
+    expect(latest.journeys[0].local).toBeUndefined()
+  })
+
+  test('a local journey with no distance shows an error beside the box once the bill is asked for', () => {
+    const c = emptyClaim('2026-02-10', 'TA-T')
+    c.journeys = [{ id: 'j1', from: 'Kochi', to: 'Aluva', mode: 'road', travelClass: 'ownCar', departure: '2026-02-02T09:00', arrival: '2026-02-02T10:00', farePaid: 0, ticketNo: '', local: true }]
+    render(<Harness initial={c} showAll />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Journey 1: Enter the distance from the office to the duty place in km')
+  })
+
   test('road: a department vehicle needs no km, no rate and no fare, and says nothing is paid', async () => {
     const user = userEvent.setup()
     render(<Harness />)
@@ -224,30 +255,24 @@ describe('hotel, taxi and other items', () => {
     expect(screen.queryByLabelText('Km run in the city')).toBeNull()
   })
 
-  test('other items: free meals and stay (with help), advance, leave, training, submission date', async () => {
+  test('other items: advance, leave, training, submission date (no free meals and stay option)', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    expect(screen.getByText('Tick only if both were free. If only the stay was free, leave this unticked and add no hotel stay. If only meals were free, leave it unticked and tell the accounts section: this calculator cannot reduce the food allowance for that.')).toBeInTheDocument()
-    await user.click(screen.getByLabelText('Free meals and stay were provided'))
+    expect(screen.queryByLabelText(/Free meals and stay/)).toBeNull()
     await user.type(screen.getByLabelText('Advance taken (Rs)'), '3000')
     await user.click(screen.getByLabelText('Leave was combined with the tour'))
     await user.click(screen.getByLabelText('Officer is on training'))
     change('Date of submitting the claim', '2026-02-12')
-    expect(latest.other).toEqual({ freeMealsAndStay: true, advance: 300000, leaveCombined: true, onTraining: true })
+    expect(latest.other).toEqual({ advance: 300000, leaveCombined: true, onTraining: true })
     expect(latest.submittedOn).toBe('2026-02-12')
   })
 
-  test('purpose of the journey, and a local journey with its distance from the office', async () => {
+  test('purpose of the journey', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.type(screen.getByLabelText('Purpose of the journey'), 'Search at Aluva')
-    expect(screen.queryByLabelText(/Distance from the office/)).toBeNull()
-    await user.click(screen.getByLabelText(/Local journey/))
-    await user.type(screen.getByLabelText(/Distance from the office/), '18')
-    expect(latest.other).toMatchObject({ purpose: 'Search at Aluva', localJourney: true, localDutyKm: 18 })
-    await user.click(screen.getByLabelText(/Local journey/))
-    expect(latest.other.localJourney).toBe(false)
-    expect(latest.other.localDutyKm).toBeUndefined()
+    expect(latest.other.purpose).toBe('Search at Aluva')
+    expect(screen.queryByLabelText(/Local journey/)).toBeNull()
   })
 })
 

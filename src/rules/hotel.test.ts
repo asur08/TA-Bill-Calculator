@@ -105,21 +105,6 @@ describe('X-class city (TO CONFIRM)', () => {
   })
 })
 
-describe('free meals and stay', () => {
-  test('hotel is 0 under FREE_BOARD', () => {
-    const [line] = hotelLines(claimWith(7, {}, { freeMealsAndStay: true }), DEFAULT_SETTINGS)
-    expect(line.allowed).toBe(0)
-    expect(line.ruleId).toBe('FREE_BOARD')
-    expect(line.claimed).toBe(240000)
-  })
-
-  test('free stay beats the missing-bill rule and GST is not paid either', () => {
-    const [line] = hotelLines(claimWith(10, { billAttached: false, gstPaid: 50000 }, { freeMealsAndStay: true }), DEFAULT_SETTINGS)
-    expect(line.allowed).toBe(0)
-    expect(line.ruleId).toBe('FREE_BOARD')
-  })
-})
-
 describe('GST on hotel (TO CONFIRM)', () => {
   const l10 = (o: Partial<HotelStay> = {}) => claimWith(10, { billAttached: true, amountPaid: 600000, gstPaid: 50000, ...o })
 

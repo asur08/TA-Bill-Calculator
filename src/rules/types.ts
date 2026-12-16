@@ -51,6 +51,13 @@ export interface Journey {
   trainType?: 'regular' | 'premium'
   /** Road journey between places connected by rail (OM para 2 A(iii)(b)). */
   railConnected?: boolean
+  /**
+   * This leg is a local journey: inside the city or municipal limits of the office (SR 71 note 3). Road journeys only.
+   * A claim can hold local legs and outstation tours together.
+   */
+  local?: boolean
+  /** Local journey: distance in km from the office to the duty place. Must be more than 0 when `local` is ticked. */
+  localKm?: number
 }
 
 export interface HotelStay {
@@ -76,14 +83,6 @@ export interface TaxiDay {
 export interface OtherDetails {
   /** Purpose of the journey, printed in column 9 of the bill. */
   purpose?: string
-  /**
-   * The duty place is inside the city or municipal limits of the office (a local journey, SR 71 note 3):
-   * no hotel, food at half rate, and nothing at all when the duty place is within 8 km of the office.
-   */
-  localJourney?: boolean
-  /** Local journey: distance in km from the normal place of duty to the temporary duty place. */
-  localDutyKm?: number
-  freeMealsAndStay: boolean
   advance: Paise
   leaveCombined: boolean
   onTraining: boolean

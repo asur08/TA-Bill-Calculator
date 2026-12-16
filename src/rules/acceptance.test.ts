@@ -1,4 +1,4 @@
-/** The brief's tests that must pass (spec tests 1-4). Test 5 is src/ui/sameResult.test.tsx. */
+/** The brief's tests that must pass (spec tests 1-3; test 4, free meals and stay, was withdrawn by the office). Test 5 is src/ui/sameResult.test.tsx. */
 import { describe, expect, test } from 'vitest'
 import { calculateClaim, ENGINE_VERSION } from './calculate'
 import { journey, level5AirClaim, makeClaim, sameDay, test1Claim } from './fixtures'
@@ -7,7 +7,6 @@ import { RULES } from './ruleRefs'
 import { DEFAULT_SETTINGS } from './settings'
 import type { Claim } from './types'
 
-const withFreeBoard = (c: Claim): Claim => ({ ...c, other: { ...c.other, freeMealsAndStay: true } })
 
 describe('spec test 1: Level 7, 2AC, 18.01.2026 14:00 to 20.01.2026 10:00', () => {
   const r = calculateClaim(test1Claim(), DEFAULT_SETTINGS)
@@ -90,11 +89,12 @@ describe('spec test 3: food slabs', () => {
   })
 })
 
-describe('spec test 4: free meals and stay', () => {
-  test('food and hotel are 0, and taxi is still allowed', () => {
-    const r = calculateClaim(withFreeBoard(test1Claim()), DEFAULT_SETTINGS)
-    expect([r.subtotals.food, r.subtotals.hotel, r.subtotals.taxi]).toEqual([0, 0, 84375])
-    expect(r.totalAllowed).toBe(84400)
+describe('free meals and stay is no longer an option (spec test 4 withdrawn by the office)', () => {
+  test('a bill made before, which still carries the old field, is worked out as a normal claim', () => {
+    const old = { ...test1Claim(), other: { ...test1Claim().other, freeMealsAndStay: true } } as Claim
+    const r = calculateClaim(old, DEFAULT_SETTINGS)
+    expect([r.subtotals.food, r.subtotals.hotel, r.subtotals.taxi]).toEqual([240000, 187500, 84375])
+    expect(r.totalAllowed).toBe(511900)
   })
 })
 
