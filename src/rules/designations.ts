@@ -23,10 +23,10 @@ export const DESIGNATIONS: Designation[] = [
   { name: 'Senior Intelligence Officer', level: 8, levels: [8, 9], note: SIO_NOTE },
   { name: 'Additional Assistant Director', level: 8, levels: [8, 9], note: `The old name of Senior Intelligence Officer. ${SIO_NOTE}` },
   { name: 'Intelligence Officer', level: 7 },
-  { name: 'Executive Assistant', level: 6, toConfirm: true },
+  { name: 'Executive Assistant', level: 6 },
   { name: 'Tax Assistant', level: 4 },
   { name: 'Lower Division Clerk', level: 2 },
-  { name: 'Head Havaldar', level: 2, toConfirm: true },
+  { name: 'Head Havaldar', level: 2 },
   { name: 'Havaldar', level: 1 },
   { name: 'Multi-Tasking Staff', level: 1 },
 ]

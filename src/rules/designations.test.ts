@@ -30,8 +30,8 @@ describe('designations and their pay levels', () => {
     expect(designationNamed('Additional Assistant Director')!.note).toMatch(/old name/i)
   })
 
-  test('levels the office has not confirmed are marked', () => {
-    expect(DESIGNATIONS.filter((d) => d.toConfirm).map((d) => d.name)).toEqual(['Executive Assistant', 'Head Havaldar'])
+  test('every level is confirmed by the office (Executive Assistant 6 and Head Havaldar 2 confirmed on 16.12.2026)', () => {
+    expect(DESIGNATIONS.filter((d) => d.toConfirm)).toEqual([])
   })
 
   test('found by name ignoring case and spaces; anything else is not on the list', () => {

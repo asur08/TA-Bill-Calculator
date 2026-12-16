@@ -69,12 +69,14 @@ describe('officer details', () => {
     expect(latest.officer).toMatchObject({ payLevel: 8, basicPay: 4900000 })
   })
 
-  test('a level the office has not confirmed says so', async () => {
+  test('Executive Assistant fills Level 6 and Head Havaldar Level 2, with no "to be confirmed" note', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.selectOptions(screen.getByLabelText('Designation'), 'Executive Assistant')
     expect(latest.officer.payLevel).toBe(6)
-    expect(screen.getByText(/Level 6 is to be confirmed by the office/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Head Havaldar')
+    expect(latest.officer.payLevel).toBe(2)
+    expect(screen.queryByText(/to be confirmed/)).toBeNull()
   })
 
   test('"Other": the officer types the designation and picks the level by hand', async () => {

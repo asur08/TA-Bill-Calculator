@@ -28,8 +28,8 @@ headquarters, so if one claim holds two separate tours, the days at home between
 Multi-Tasking Staff), or "Other" to type one. Picking a designation fills its usual pay level; basic pay is then picked
 from the pay steps of that level in the 7th CPC pay matrix (`PAY_MATRIX` in `rates.ts`: each step is 3% more than the one
 before, rounded to the nearest hundred). Senior Intelligence Officer and Additional Assistant Director (its old name)
-fill Level 8; senior officers change it to 9. The levels of Executive Assistant (6) and Head Havaldar (2) are
-**TO CONFIRM**. The level and basic pay can always be changed by hand.
+fill Level 8; senior officers change it to 9. Every level on the list was confirmed by the office. The level and
+basic pay can always be changed by hand.
 
 **Headquarters spelling:** a stay away ends when a journey arrives at headquarters, written the same way (case, spaces
 and punctuation are ignored, so "kochi." is "Kochi"). From and To suggest headquarters and places already typed, and a

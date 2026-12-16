@@ -658,3 +658,5 @@ pay steps; the list is the office's 14 designations plus "Other".
     CPC matrix only: when the 8th CPC matrix is notified, `PAY_MATRIX` must be replaced. Level 13A is not offered.
 16. Picking a designation keeps the basic pay if it is a step of the new level, otherwise moves to the first step. A
     saved claim whose basic pay is not a step keeps it, shown as "(not a pay step of Level N)".
+
+Ruling 14 settled: the office confirmed Executive Assistant at Level 6 and Head Havaldar at Level 2; the TO CONFIRM marks are removed.
