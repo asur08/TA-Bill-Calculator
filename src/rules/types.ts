@@ -9,6 +9,11 @@ export type { LocalDate, LocalDateTime, Paise, AirClass, TrainClass, RuleId, Set
 export type Mode = 'air' | 'train' | 'road'
 export type RoadKind = 'acBus' | 'bus' | 'ownCar' | 'taxi' | 'auto' | 'ownTwoWheeler'
 
+/** The classes each mode accepts (also used for the form's drop-downs). */
+export const AIR_CLASSES: AirClass[] = ['business', 'club', 'economy']
+export const TRAIN_CLASSES: TrainClass[] = ['EC', '1AC', '2AC', 'FC', '3AC', 'CC', 'SL', '2S']
+export const ROAD_KINDS: RoadKind[] = ['acBus', 'bus', 'ownCar', 'taxi', 'auto', 'ownTwoWheeler']
+
 export interface Officer {
   name: string
   designation: string

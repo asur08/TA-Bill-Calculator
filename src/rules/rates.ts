@@ -108,6 +108,9 @@ export const X_CLASS_HOTEL = {
   ],
 }
 
+/** The first date any schedule covers; claims for journeys before it are outside these rules. */
+export const EARLIEST_RATE_DATE: LocalDate = RATE_SCHEDULES.map((s) => s.effectiveFrom).sort()[0]
+
 export interface DailyRates {
   scheduleId: string
   multiplier: number

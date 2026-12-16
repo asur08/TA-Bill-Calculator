@@ -1,0 +1,83 @@
+/** Checks a claim is complete and sensible before the engine runs. Field paths match the form, e.g. journeys.0.arrival. */
+import { formatDate, isLocalDate, isLocalDateTime, toMinutes } from './datetime'
+import { EARLIEST_RATE_DATE } from './rates'
+import { AIR_CLASSES, ROAD_KINDS, TRAIN_CLASSES, type Claim, type ValidationError } from './types'
+
+const blank = (s: string | undefined) => !s || s.trim() === ''
+const isMoney = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0
+
+export function validateClaim(claim: Claim): ValidationError[] {
+  const errors: ValidationError[] = []
+  const err = (field: string, message: string) => errors.push({ field, message })
+  const money = (field: string, n: unknown, what: string) => {
+    if (!isMoney(n)) err(field, `${what} must be an amount of zero or more`)
+  }
+  const unique = (list: { id: string }[], path: string) => {
+    const seen = new Set<string>()
+    list.forEach((x, i) => {
+      if (seen.has(x.id)) err(`${path}.${i}.id`, 'This item appears twice in the claim')
+      seen.add(x.id)
+    })
+  }
+
+  const o = claim.officer
+  if (blank(o.name)) err('officer.name', 'Enter the officer\'s name')
+  if (blank(o.designation)) err('officer.designation', 'Enter the designation')
+  if (blank(o.employeeId)) err('officer.employeeId', 'Enter the employee ID')
+  if (blank(o.headquarters)) err('officer.headquarters', 'Enter the headquarters')
+  if (!Number.isInteger(o.payLevel) || o.payLevel < 1 || o.payLevel > 18) err('officer.payLevel', 'Pay level must be a whole number from 1 to 18')
+  money('officer.basicPay', o.basicPay, 'Basic pay')
+  if (!isLocalDate(claim.submittedOn)) err('submittedOn', 'Enter the date the claim is submitted')
+
+  if (claim.journeys.length === 0) err('journeys', 'Add at least one journey')
+  unique(claim.journeys, 'journeys')
+  claim.journeys.forEach((j, i) => {
+    const at = (f: string) => `journeys.${i}.${f}`
+    if (blank(j.from)) err(at('from'), 'Enter where the journey starts')
+    if (blank(j.to)) err(at('to'), 'Enter where the journey ends')
+    const depOk = isLocalDateTime(j.departure)
+    const arrOk = isLocalDateTime(j.arrival)
+    if (!depOk) err(at('departure'), 'Enter the scheduled departure date and time')
+    if (!arrOk) err(at('arrival'), 'Enter the scheduled arrival date and time')
+    if (depOk && j.departure.slice(0, 10) < EARLIEST_RATE_DATE) {
+      err(at('departure'), `These rules apply to journeys from ${formatDate(EARLIEST_RATE_DATE)}`)
+    }
+    if (depOk && arrOk && toMinutes(j.arrival) <= toMinutes(j.departure)) {
+      err(at('arrival'), 'Arrival must be after departure')
+    }
+    const classes: string[] = j.mode === 'air' ? AIR_CLASSES : j.mode === 'train' ? TRAIN_CLASSES : j.mode === 'road' ? ROAD_KINDS : []
+    if (!classes.includes(j.travelClass)) err(at('travelClass'), 'Choose a class that suits the mode of travel')
+    else if (j.travelClass === 'EC' && j.trainType !== 'premium') err(at('travelClass'), 'Executive class is only on Premium, Shatabdi, Rajdhani and similar trains')
+    money(at('farePaid'), j.farePaid, 'Fare paid')
+    if (j.entitledClassFare !== undefined) money(at('entitledClassFare'), j.entitledClassFare, 'Entitled-class fare')
+    if (j.notifiedRatePerKm !== undefined) money(at('notifiedRatePerKm'), j.notifiedRatePerKm, 'Rate per km')
+    if (j.km !== undefined && !(typeof j.km === 'number' && Number.isFinite(j.km) && j.km >= 0)) err(at('km'), 'Km must be zero or more')
+  })
+
+  unique(claim.hotelStays, 'hotelStays')
+  claim.hotelStays.forEach((s, i) => {
+    const at = (f: string) => `hotelStays.${i}.${f}`
+    const inOk = isLocalDate(s.checkIn)
+    const outOk = isLocalDate(s.checkOut)
+    if (!inOk) err(at('checkIn'), 'Enter the check-in date')
+    else if (s.checkIn < EARLIEST_RATE_DATE) err(at('checkIn'), `These rules apply to stays from ${formatDate(EARLIEST_RATE_DATE)}`)
+    if (!outOk) err(at('checkOut'), 'Enter the check-out date')
+    else if (inOk && s.checkOut <= s.checkIn) err(at('checkOut'), 'Check-out must be after check-in')
+    if (blank(s.hotelName)) err(at('hotelName'), 'Enter the hotel name')
+    if (blank(s.city)) err(at('city'), 'Enter the city')
+    money(at('amountPaid'), s.amountPaid, 'Hotel amount')
+    if (s.gstPaid !== undefined) money(at('gstPaid'), s.gstPaid, 'GST')
+  })
+
+  unique(claim.localTaxi, 'localTaxi')
+  claim.localTaxi.forEach((t, i) => {
+    const at = (f: string) => `localTaxi.${i}.${f}`
+    if (!isLocalDate(t.date)) err(at('date'), 'Enter the date of the taxi')
+    else if (t.date < EARLIEST_RATE_DATE) err(at('date'), `These rules apply to journeys from ${formatDate(EARLIEST_RATE_DATE)}`)
+    money(at('amount'), t.amount, 'Taxi amount')
+    if (t.km !== undefined && !(typeof t.km === 'number' && Number.isFinite(t.km) && t.km >= 0)) err(at('km'), 'Km must be zero or more')
+  })
+
+  money('other.advance', claim.other.advance, 'Advance')
+  return errors
+}

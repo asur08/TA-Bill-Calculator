@@ -7,7 +7,7 @@ import {
 } from './rates'
 import type { Claim, Decision, Flag, Journey, LineResult, Paise, RuleId, Warning } from './types'
 
-const CLASS_NAMES: Record<string, string> = {
+export const CLASS_NAMES: Record<string, string> = {
   '1AC': 'AC First Class (1AC)', '2AC': 'AC 2-tier (2AC)', FC: 'First Class', '3AC': 'AC 3-tier (3AC)',
   CC: 'AC Chair Car', SL: 'Sleeper', '2S': 'Second Sitting', EC: 'Executive Chair Car',
   business: 'Business class', club: 'Club class', economy: 'Economy class',
