@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { decodeBill } from '../codec/codec'
 import { openRegister } from '../register/register'
 import { calculateClaim, validateClaim } from '../rules'
@@ -9,6 +9,7 @@ import { ResultScreen } from './result/ResultScreen'
 import { decodeFailureMessage } from './messages'
 import { readText } from './readText'
 import { useDraft } from './useDraft'
+import { SettingsScreen } from './settings/SettingsScreen'
 import { useSettings } from './useSettings'
 import { useHashRoute, type Route } from './useHashRoute'
 import './app.css'
@@ -20,19 +21,10 @@ const MENU: { route: Route; label: string }[] = [
   { route: 'settings', label: 'Settings' },
 ]
 
-function Placeholder({ title, children }: { title: string; children?: ReactNode }) {
-  return (
-    <section>
-      <h2>{title}</h2>
-      {children}
-    </section>
-  )
-}
-
 export default function App() {
   const [route, navigate] = useHashRoute()
   const [claim, setClaim, resetClaim] = useDraft()
-  const [settings] = useSettings()
+  const [settings, setSettings] = useSettings()
   const register = useMemo(() => openRegister(), [])
   useEffect(() => () => register.close(), [register])
   const [showAll, setShowAll] = useState(false)
@@ -107,7 +99,7 @@ export default function App() {
         {route === 'result' && <ResultScreen claim={claim} settings={settings} />}
         {route === 'checker' && <CheckerScreen settings={settings} register={register} />}
         {route === 'register' && <RegisterScreen register={register} />}
-        {route === 'settings' && <Placeholder title="Settings"><p>Office settings.</p></Placeholder>}
+        {route === 'settings' && <SettingsScreen settings={settings} onChange={setSettings} />}
       </main>
     </div>
   )

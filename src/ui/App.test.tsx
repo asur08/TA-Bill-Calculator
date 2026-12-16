@@ -154,3 +154,19 @@ describe('result screen', () => {
     expect(screen.queryByText('Rs 5,119.00')).toBeNull()
   })
 })
+
+describe('settings reach the bill', () => {
+  test('turning rounding off in Settings changes the officer total to Rs 5,118.75', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('ta.draft', JSON.stringify(test1Claim()))
+    render(<App />)
+    await user.click(screen.getByRole('link', { name: 'Settings' }))
+    await user.click(screen.getByLabelText('Round the final total to the nearest rupee'))
+    expect(JSON.parse(localStorage.getItem('ta.settings')!).roundTotal).toBe(false)
+    await user.click(screen.getByRole('link', { name: 'Officer form' }))
+    await user.click(screen.getByRole('button', { name: 'Work out the bill' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Result' })).toBeInTheDocument()
+    expect(screen.getAllByText('Rs 5,118.75').length).toBeGreaterThan(0)
+    expect(screen.queryByText('Rs 5,119.00')).toBeNull()
+  })
+})

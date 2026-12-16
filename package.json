@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:e2e": "vite build && node scripts/e2e-check.mjs"
   },
   "dependencies": {
     "idb": "^8.0.4",
