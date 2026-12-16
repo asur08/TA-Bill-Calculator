@@ -19,11 +19,11 @@ function Shell({ label, error, hint, required, id, children }: Shared & { id: st
   )
 }
 
-export function TextField(p: Shared & { value: string; onChange: (v: string) => void; type?: 'text' | 'date' | 'datetime-local'; autoComplete?: string }) {
+export function TextField(p: Shared & { value: string; onChange: (v: string) => void; type?: 'text' | 'date' | 'datetime-local'; autoComplete?: string; list?: string }) {
   const id = useId()
   return (
     <Shell {...p} id={id}>
-      {(aria) => <input {...aria} type={p.type ?? 'text'} value={p.value} autoComplete={p.autoComplete ?? 'off'} onChange={(e) => p.onChange(e.target.value)} />}
+      {(aria) => <input {...aria} type={p.type ?? 'text'} list={p.list} value={p.value} autoComplete={p.autoComplete ?? 'off'} onChange={(e) => p.onChange(e.target.value)} />}
     </Shell>
   )
 }

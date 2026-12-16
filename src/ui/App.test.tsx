@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
 import App from './App'
@@ -102,32 +102,12 @@ describe('a draft that cannot be used never locks the officer out', () => {
   })
 })
 
-describe('open a saved .tabill file', () => {
-  const upload = (text: string) => {
-    const file = new File([text], 'bill.tabill', { type: 'text/plain' })
-    fireEvent.change(screen.getByLabelText('Open a .tabill file to edit'), { target: { files: [file] } })
-  }
-
-  test('loads the claim into the form', async () => {
+describe('the officer form has no file to open', () => {
+  test('there is no "Open a .tabill file to edit" button; the checker keeps its own', () => {
     render(<App />)
-    upload(billText())
-    await waitFor(() => expect(screen.getByLabelText('Name')).toHaveValue('Test Officer'))
-    expect(screen.getAllByLabelText('From')).toHaveLength(2)
-  })
-
-  test('a file that is not a bill says so in plain words', async () => {
-    render(<App />)
-    upload('hello')
-    expect(await screen.findByRole('alert')).toHaveTextContent(/not a TA bill/i)
-    expect(screen.getByLabelText('Name')).toHaveValue('')
-  })
-
-  test('a damaged file and a file from a newer version each get their own message', async () => {
-    render(<App />)
-    upload('TAB1:@@@@')
-    expect(await screen.findByRole('alert')).toHaveTextContent(/could not read/i)
-    upload('TAB2:abc')
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/newer version/i))
+    expect(screen.queryByLabelText('Open a .tabill file to edit')).toBeNull()
+    expect(screen.getByLabelText('Open a .tabill file')).toBeInTheDocument() // the checker's, kept
+    expect(screen.getByRole('button', { name: 'Start new claim' })).toBeInTheDocument()
   })
 })
 

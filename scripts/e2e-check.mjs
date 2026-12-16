@@ -44,10 +44,10 @@ async function startPreview() {
 async function fillClaim(page) {
   await page.goto(`${BASE}/#/officer`)
   await page.getByLabel('Name', { exact: true }).fill('A. Nair')
-  await page.getByLabel('Designation').fill('Superintendent')
+  await page.getByLabel('Designation', { exact: true }).selectOption('Intelligence Officer')
   await page.getByLabel('Employee ID').fill('E1001')
   await page.getByLabel('Pay level').selectOption('7')
-  await page.getByLabel('Basic pay (Rs)').fill('56100')
+  await page.getByLabel('Basic pay (Rs)').selectOption({ label: 'Rs 56,900' })
   await page.getByLabel('Headquarters').fill('Kochi')
 
   const journey = async (n, to, dep, arr, pnr) => {

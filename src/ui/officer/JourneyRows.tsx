@@ -1,8 +1,9 @@
 import {
-  AIR_CLASSES, CLASS_NAMES, journeyInputs, ROAD_KINDS, TRAIN_CLASSES,
+  AIR_CLASSES, CLASS_NAMES, journeyInputs, looksLikePlace, ROAD_KINDS, samePlace, TRAIN_CLASSES,
   type Claim, type Journey, type Mode,
 } from '../../rules'
 import { newRowId } from '../claimFactory'
+import { useId } from 'react'
 import { CheckField, MoneyField, NumberField, SelectField, TextField } from '../fields'
 
 interface Props {
@@ -34,6 +35,14 @@ const ENTITLED_FARE: Record<'higher' | 'l5air' | 'rail', string> = {
 
 export function JourneyRows({ claim, set, err }: Props) {
   const level = claim.officer.payLevel
+  const hq = claim.officer.headquarters
+  const placesId = useId()
+  // Headquarters first, then every place already typed, each once: picking from the list avoids spelling slips.
+  const places = [hq, ...claim.journeys.flatMap((x) => [x.from, x.to])]
+    .map((p) => p.trim())
+    .filter((p, i, all) => p !== '' && all.findIndex((q) => samePlace(q, p)) === i)
+  const hqNote = (place: string) =>
+    looksLikePlace(place, hq) ? `This looks like headquarters but is written differently. If it is headquarters, write "${hq.trim()}" exactly.` : undefined
   const replace = (i: number, j: Journey) => set({ journeys: claim.journeys.map((x, k) => (k === i ? j : x)) })
 
   const add = () => {
@@ -68,8 +77,8 @@ export function JourneyRows({ claim, set, err }: Props) {
           <fieldset key={j.id} className="card">
             <legend>Journey {i + 1}</legend>
             <div className="grid">
-              <TextField required label="From" value={j.from} onChange={(v) => up({ from: v })} error={err(at('from'))} />
-              <TextField required label="To" value={j.to} onChange={(v) => up({ to: v })} error={err(at('to'))} />
+              <TextField required label="From" list={placesId} value={j.from} onChange={(v) => up({ from: v })} error={err(at('from'))} hint={hqNote(j.from)} />
+              <TextField required label="To" list={placesId} value={j.to} onChange={(v) => up({ to: v })} error={err(at('to'))} hint={hqNote(j.to)} />
               <SelectField label="Mode of travel" value={j.mode} onChange={(v) => changeMode(v as Mode)} options={MODES} />
               <SelectField
                 label={j.mode === 'road' ? 'Kind of road travel' : 'Class travelled'}
@@ -180,6 +189,7 @@ export function JourneyRows({ claim, set, err }: Props) {
           </fieldset>
         )
       })}
+      <datalist id={placesId}>{places.map((p) => <option key={p} value={p} />)}</datalist>
       <button type="button" onClick={add}>Add journey</button>
     </section>
   )

@@ -1,13 +1,15 @@
 /** Warnings and decisions for the checker (office brief, plus app checks). */
 import { addDays, dateOf, daysBetween, formatDate, toMinutes } from './datetime'
 import { formatRupees } from './money'
+import { looksLikePlace, samePlace } from './place'
 import { getDailyRates } from './rates'
 import { tourSpan } from './tour'
 import type { Claim, HotelStay, Warning } from './types'
 
 const LATE_AFTER_DAYS = 60
 const ADVANCE_DUE_DAYS = 15
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+/** A stop this long at a place that looks like headquarters is probably the officer at home. */
+const HOME_STAY_MINUTES = 6 * 60
 
 function nightsOf(s: HotelStay): string[] {
   const n = Math.max(0, daysBetween(s.checkIn, s.checkOut))
@@ -100,13 +102,39 @@ export function claimWarnings(claim: Claim): Warning[] {
     out.push({ code: 'IMPLAUSIBLE_DATES', severity: 'warning', message: `The tour runs from ${formatDate(dateOf(span.start))} to ${formatDate(dateOf(span.end))}, more than 60 days. Check the dates` })
   }
 
-  // The tour should start and end at headquarters.
+  // The tour should start and end at headquarters. A place that looks like headquarters but is written differently
+  // ("Kochi city", "Cochin") is pointed out by name: the app only knows the officer is home when it is written the same way.
   const hq = claim.officer.headquarters
   if (js.length > 0 && hq.trim() !== '') {
-    const first = js.reduce((a, b) => (toMinutes(a.departure) <= toMinutes(b.departure) ? a : b))
+    const sorted = [...js].sort((a, b) => toMinutes(a.departure) - toMinutes(b.departure))
+    const n = (j: (typeof js)[number]) => js.indexOf(j) + 1
+    const written = (what: string) => `which looks like headquarters "${hq}" but is written differently. If ${what}, write "${hq}" exactly`
+    const first = sorted[0]
     const last = js.reduce((a, b) => (toMinutes(a.arrival) >= toMinutes(b.arrival) ? a : b))
-    if (!same(first.from, hq)) out.push({ code: 'ROUTE_HQ', severity: 'warning', message: `The tour starts from ${first.from}, not headquarters (${hq})` })
-    if (!same(last.to, hq)) out.push({ code: 'ROUTE_HQ', severity: 'warning', message: `The tour ends at ${last.to}, not headquarters (${hq})` })
+    if (looksLikePlace(first.from, hq)) {
+      out.push({ code: 'HQ_SPELLING', severity: 'warning', message: `Journey ${n(first)} starts from "${first.from}", ${written('it is headquarters')}` })
+    } else if (!samePlace(first.from, hq)) {
+      out.push({ code: 'ROUTE_HQ', severity: 'warning', message: `The tour starts from ${first.from}, not headquarters (${hq})` })
+    }
+    // In between: arriving at a look-alike and staying there a long time means the days at home are counted as away.
+    sorted.forEach((j, i) => {
+      const next = sorted[i + 1]
+      if (!next || j === last || !looksLikePlace(j.to, hq)) return
+      const gap = toMinutes(next.departure) - toMinutes(j.arrival)
+      if (gap < HOME_STAY_MINUTES) return
+      const days = Math.floor(gap / 1440)
+      const hours = Math.floor((gap % 1440) / 60)
+      const length = [days > 0 ? `${days} ${days === 1 ? 'day' : 'days'}` : '', hours > 0 ? `${hours} ${hours === 1 ? 'hour' : 'hours'}` : ''].filter(Boolean).join(' ')
+      out.push({
+        code: 'HQ_SPELLING', severity: 'warning',
+        message: `Journey ${n(j)} ends at "${j.to}", ${written('the officer came back to headquarters')}; otherwise the ${length} until the next journey is counted as time away`,
+      })
+    })
+    if (looksLikePlace(last.to, hq)) {
+      out.push({ code: 'HQ_SPELLING', severity: 'warning', message: `Journey ${n(last)} ends at "${last.to}", ${written('the officer came back to headquarters')}` })
+    } else if (!samePlace(last.to, hq)) {
+      out.push({ code: 'ROUTE_HQ', severity: 'warning', message: `The tour ends at ${last.to}, not headquarters (${hq})` })
+    }
   }
 
   // Items outside the tour dates.

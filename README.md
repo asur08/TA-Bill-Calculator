@@ -24,6 +24,18 @@ browser's own storage (IndexedDB) on that computer.
 Food is paid for each calendar day the officer is away from headquarters. A stay away ends when a journey arrives back at
 headquarters, so if one claim holds two separate tours, the days at home between them get no food.
 
+**Designation and pay:** Designation is a drop-down of the office list (Additional Director General down to
+Multi-Tasking Staff), or "Other" to type one. Picking a designation fills its usual pay level; basic pay is then picked
+from the pay steps of that level in the 7th CPC pay matrix (`PAY_MATRIX` in `rates.ts`: each step is 3% more than the one
+before, rounded to the nearest hundred). Senior Intelligence Officer and Additional Assistant Director (its old name)
+fill Level 8; senior officers change it to 9. The levels of Executive Assistant (6) and Head Havaldar (2) are
+**TO CONFIRM**. The level and basic pay can always be changed by hand.
+
+**Headquarters spelling:** a stay away ends when a journey arrives at headquarters, written the same way (case, spaces
+and punctuation are ignored, so "kochi." is "Kochi"). From and To suggest headquarters and places already typed, and a
+place that looks like headquarters but is written differently ("Kochi city", "Cochin") gets a note under the box and a
+warning on the bill when it matters: at the start or end of the claim, or before a stay of 6 hours or more.
+
 **Department vehicle:** choosing "Road → Department vehicle" for a journey pays nothing for that journey (no fare, no
 mileage, whatever is typed in). Daily allowance for the time away is not affected. The Employee ID is optional; without
 it the register tells officers apart by name.

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import {
   getDailyRates, getEntitlement, RATE_SCHEDULES, RATES_VERSION, TRAIN_CLASS_ORDER,
-  AUTHORISED_AIR_AGENTS, X_CLASS_HOTEL,
+  AUTHORISED_AIR_AGENTS, X_CLASS_HOTEL, payStepsOf,
 } from './rates'
 import { RULES, ruleLabel, type RuleId } from './ruleRefs'
 import { DEFAULT_SETTINGS, isXClassCity } from './settings'
@@ -147,11 +147,36 @@ describe('rule references', () => {
   })
   test('every rule has a title and a source', () => {
     const ids = Object.keys(RULES) as RuleId[]
-    expect(ids).toHaveLength(30)
+    expect(ids).toHaveLength(31)
     for (const id of ids) {
       expect(RULES[id].title.length).toBeGreaterThan(3)
       expect(RULES[id].source.length).toBeGreaterThan(3)
       expect(ruleLabel(id)).toContain(RULES[id].title)
     }
+  })
+})
+
+describe('pay steps of the 7th CPC pay matrix (basic pay drop-down)', () => {
+  test('each step is 3% more than the one before, rounded to the nearest hundred: Level 7 starts 44,900, 46,200, 47,600', () => {
+    expect(payStepsOf(7).slice(0, 3)).toEqual([4490000, 4620000, 4760000])
+  })
+
+  test('first step, last step and number of steps of every level match the published matrix', () => {
+    const table: [number, number, number, number][] = [
+      [1, 18000, 56900, 40], [2, 19900, 63200, 40], [3, 21700, 69100, 40], [4, 25500, 81100, 40], [5, 29200, 92300, 40],
+      [6, 35400, 112400, 40], [7, 44900, 142400, 40], [8, 47600, 151100, 40], [9, 53100, 167800, 40], [10, 56100, 177500, 40],
+      [11, 67700, 208700, 39], [12, 78800, 209200, 34], [13, 123100, 215900, 20], [14, 144200, 218200, 15],
+      [15, 182200, 224100, 8], [16, 205400, 224400, 4], [17, 225000, 225000, 1], [18, 250000, 250000, 1],
+    ]
+    for (const [level, first, last, count] of table) {
+      const steps = payStepsOf(level)
+      expect([level, steps[0], steps.at(-1), steps.length]).toEqual([level, first * 100, last * 100, count])
+    }
+  })
+
+  test('a level outside 1 to 18 has no steps', () => {
+    expect(payStepsOf(0)).toEqual([])
+    expect(payStepsOf(19)).toEqual([])
+    expect(payStepsOf(7.5)).toEqual([])
   })
 })

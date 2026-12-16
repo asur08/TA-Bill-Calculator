@@ -3,7 +3,7 @@
  * (Part A items 5 to 12, Part B). Pure: the printed form only lays these out.
  */
 import {
-  CLASS_NAMES, dateOf, daysBetween, formatDate, formatDateTime, formatRupees, getDailyRates, getEntitlement, localLeg, toMinutes,
+  CLASS_NAMES, samePlace, dateOf, daysBetween, formatDate, formatDateTime, formatRupees, getDailyRates, getEntitlement, localLeg, toMinutes,
   type Claim, type ClaimResult, type Journey, type Paise,
 } from '../../rules'
 
@@ -57,7 +57,6 @@ export interface TaForm {
 const MODE_NAMES: Record<Journey['mode'], string> = { air: 'Air', train: 'Train', road: 'Road' }
 const MILEAGE_KINDS = ['ownCar', 'taxi', 'auto', 'ownTwoWheeler']
 const nameOf = (c: string) => CLASS_NAMES[c] ?? c
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 const unique = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter((x) => x !== ''))]
 
 /** 511875 → { rs: '5,118', ps: '75' } for the form's Rs and Ps columns. */
@@ -118,7 +117,7 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
 
   const rows: FormRow[] = legs.map((j, i) => {
     const next = legs[i + 1]
-    const home = hq.trim() !== '' && same(j.to, hq)
+    const home = samePlace(j.to, hq)
     const gap = next && !home ? toMinutes(next.departure) - toMinutes(j.arrival) : 0
     return {
       departure: formatDateTime(j.departure),

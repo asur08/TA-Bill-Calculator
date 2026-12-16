@@ -115,6 +115,34 @@ export const X_CLASS_HOTEL = {
  */
 export const LOCAL_JOURNEY = { foodFactor: 0.5, minKm: 8 }
 
+/**
+ * The 7th CPC pay matrix, for the basic pay drop-down: each level's first and last step. Every step in between is
+ * the one before plus 3%, rounded to the nearest hundred (Resolution of 25.07.2016). Basic pay is printed on the bill;
+ * it does not change any TA amount. When a new pay commission's matrix comes in, replace this table.
+ */
+export const PAY_MATRIX: { source: string; levels: Record<number, { first: Paise; last: Paise }> } = {
+  source: '7th CPC pay matrix (MoF Resolution dt 25.07.2016)',
+  levels: {
+    1: { first: 1800000, last: 5690000 }, 2: { first: 1990000, last: 6320000 }, 3: { first: 2170000, last: 6910000 },
+    4: { first: 2550000, last: 8110000 }, 5: { first: 2920000, last: 9230000 }, 6: { first: 3540000, last: 11240000 },
+    7: { first: 4490000, last: 14240000 }, 8: { first: 4760000, last: 15110000 }, 9: { first: 5310000, last: 16780000 },
+    10: { first: 5610000, last: 17750000 }, 11: { first: 6770000, last: 20870000 }, 12: { first: 7880000, last: 20920000 },
+    13: { first: 12310000, last: 21590000 }, 14: { first: 14420000, last: 21820000 }, 15: { first: 18220000, last: 22410000 },
+    16: { first: 20540000, last: 22440000 }, 17: { first: 22500000, last: 22500000 }, 18: { first: 25000000, last: 25000000 },
+  },
+}
+
+/** The basic pay steps of a pay level, lowest first. An unknown level has none. */
+export function payStepsOf(level: number): Paise[] {
+  const row = PAY_MATRIX.levels[level]
+  if (!Number.isInteger(level) || !row) return []
+  const steps = [row.first]
+  while (steps[steps.length - 1] < row.last) {
+    steps.push(Math.round((steps[steps.length - 1] * 1.03) / 10000) * 10000)
+  }
+  return steps
+}
+
 /** The first date any schedule covers; claims for journeys before it are outside these rules. */
 export const EARLIEST_RATE_DATE: LocalDate = RATE_SCHEDULES.map((s) => s.effectiveFrom).sort()[0]
 

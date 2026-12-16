@@ -1,13 +1,10 @@
-import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
-import { decodeBill } from '../codec/codec'
+import { useEffect, useMemo, useState } from 'react'
 import { openRegister } from '../register/register'
 import { calculateClaim, validateClaim } from '../rules'
 import { CheckerScreen } from './checker/CheckerScreen'
 import { OfficerForm } from './officer/OfficerForm'
 import { RegisterScreen } from './register/RegisterScreen'
 import { ResultScreen } from './result/ResultScreen'
-import { decodeFailureMessage } from './messages'
-import { readText } from './readText'
 import { useDraft } from './useDraft'
 import { SettingsScreen } from './settings/SettingsScreen'
 import { useSettings } from './useSettings'
@@ -28,7 +25,6 @@ export default function App() {
   const register = useMemo(() => openRegister(), [])
   useEffect(() => () => register.close(), [register])
   const [showAll, setShowAll] = useState(false)
-  const [loadError, setLoadError] = useState('')
 
   const errors = validateClaim(claim)
 
@@ -44,26 +40,6 @@ export default function App() {
     if (!window.confirm('Start a new claim? The journeys, hotel stays and other items will be cleared. Your own details are kept.')) return
     resetClaim()
     setShowAll(false)
-    setLoadError('')
-  }
-
-  const openFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const input = e.target
-    const file = input.files?.[0]
-    if (!file) return
-    try {
-      const result = decodeBill(await readText(file))
-      if (result.ok) {
-        setClaim(result.payload.claim)
-        setShowAll(false)
-        setLoadError('')
-      } else {
-        setLoadError(decodeFailureMessage(result.reason))
-      }
-    } catch {
-      setLoadError(decodeFailureMessage('damaged'))
-    }
-    try { input.value = '' } catch { /* some browsers refuse; the next pick still works */ }
   }
 
   return (
@@ -83,13 +59,8 @@ export default function App() {
           <section>
             <h2>Officer form</h2>
             <div className="toolbar">
-              <label className="file-button">
-                Open a .tabill file to edit
-                <input type="file" accept=".tabill,text/plain" onChange={openFile} />
-              </label>
               <button type="button" onClick={startNew}>Start new claim</button>
             </div>
-            {loadError && <p role="alert" className="error">{loadError}</p>}
             <OfficerForm claim={claim} onChange={setClaim} errors={errors} showAll={showAll} />
             <div className="actions">
               <button type="button" className="primary" onClick={workOut}>Work out the bill</button>

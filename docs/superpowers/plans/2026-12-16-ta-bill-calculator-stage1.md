@@ -640,3 +640,21 @@ trip by trip (each by its own rule, added up, never more than one full day's foo
     judged it a rare case, as such trips are normally separate bills). Between separate bills, the register's
     "shares a day" note is what catches a second day's food for the same date.
 12. Only road journeys can be local (a metro or suburban train inside the city should be entered as a bus or auto).
+
+## Headquarters spelling, designation list, officer open-file button removed
+
+Asked by the office: fix the headquarters spelling problem; remove "Open a .tabill file to edit" from the officer form
+(the checker keeps its own file button, which large bills need); a designation drop-down that fills the pay level and
+basic pay. Answered by the office: AAD is the old name of SIO, Level 8 or 9 (seniors 9); basic pay is picked from the
+pay steps; the list is the office's 14 designations plus "Other".
+
+13. Place names are compared ignoring case, spaces and punctuation. A look-alike of headquarters (one name holds the other
+    as whole words, or one or two letters differ, names of 4+ letters) is warned about only at the start or end of the
+    claim, or before a stop of 6 hours or more: a short stop at "Kochi Airport" is not warned about. Cost if wrong: a
+    look-alike followed by a stop under 6 hours is not pointed out.
+14. Executive Assistant is filled as Level 6 and Head Havaldar as Level 2: the office did not correct them when asked,
+    but did not confirm them either, so they are marked TO CONFIRM.
+15. Pay steps come from the 3% rule between each level's first and last step (checked against all 18 levels). The 7th
+    CPC matrix only: when the 8th CPC matrix is notified, `PAY_MATRIX` must be replaced. Level 13A is not offered.
+16. Picking a designation keeps the basic pay if it is a step of the new level, otherwise moves to the first step. A
+    saved claim whose basic pay is not a step keeps it, shown as "(not a pay step of Level N)".

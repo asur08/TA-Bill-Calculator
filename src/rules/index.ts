@@ -13,9 +13,11 @@ export {
 } from './datetime'
 export {
   RATES_VERSION, EARLIEST_RATE_DATE, getDailyRates, getEntitlement, X_CLASS_HOTEL,
-  AUTHORISED_AIR_AGENTS, SELF_CERTIFY_MAX_LEVEL,
+  AUTHORISED_AIR_AGENTS, SELF_CERTIFY_MAX_LEVEL, PAY_MATRIX, payStepsOf,
 } from './rates'
+export { DESIGNATIONS, designationNamed, type Designation } from './designations'
 export { RULES, ruleLabel } from './ruleRefs'
+export { samePlace, looksLikePlace } from './place'
 export { DEFAULT_SETTINGS, isXClassCity } from './settings'
 export { AIR_CLASSES, TRAIN_CLASSES, ROAD_KINDS } from './types'
 export type * from './types'

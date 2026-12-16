@@ -1,7 +1,7 @@
 import type { Claim, ValidationError } from '../../rules'
-import { MoneyField, SelectField, TextField } from '../fields'
 import { HotelRows } from './HotelRows'
 import { JourneyRows } from './JourneyRows'
+import { OfficerDetails } from './OfficerDetails'
 import { OtherDetails } from './OtherDetails'
 import { TaxiRows } from './TaxiRows'
 
@@ -12,8 +12,6 @@ interface Props {
   /** Show every error (after the officer asks for the bill); otherwise only errors on boxes that have something typed. */
   showAll?: boolean
 }
-
-const LEVELS = Array.from({ length: 18 }, (_, i) => ({ value: String(i + 1), label: String(i + 1) }))
 
 /** Where a problem is, in the words of the form: "Journey 2", "Hotel stay 1", "Officer"... */
 function whereOf(field: string): string {
@@ -54,14 +52,7 @@ export function OfficerForm({ claim, onChange, errors, showAll = false }: Props)
       )}
       <section aria-labelledby="officer-h">
         <h3 id="officer-h">Officer</h3>
-        <div className="grid">
-          <TextField required label="Name" value={o.name} onChange={(v) => up({ name: v })} error={err('officer.name')} autoComplete="name" />
-          <TextField required label="Designation" value={o.designation} onChange={(v) => up({ designation: v })} error={err('officer.designation')} />
-          <TextField label="Employee ID (optional)" value={o.employeeId} onChange={(v) => up({ employeeId: v })} error={err('officer.employeeId')} />
-          <SelectField label="Pay level" value={String(o.payLevel)} onChange={(v) => up({ payLevel: Number(v) })} options={LEVELS} error={err('officer.payLevel')} />
-          <MoneyField label="Basic pay (Rs)" value={o.basicPay} onChange={(v) => up({ basicPay: v })} error={err('officer.basicPay')} />
-          <TextField required label="Headquarters" value={o.headquarters} onChange={(v) => up({ headquarters: v })} error={err('officer.headquarters')} />
-        </div>
+        <OfficerDetails officer={o} set={up} err={err} />
       </section>
       <JourneyRows claim={claim} set={set} err={err} />
       <HotelRows claim={claim} set={set} err={err} />

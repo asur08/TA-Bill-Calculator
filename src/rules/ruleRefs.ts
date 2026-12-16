@@ -5,7 +5,7 @@ export type RuleId =
   | 'FARE_ENTITLED' | 'FARE_HIGHER_CLASS' | 'FARE_L5_AIR' | 'AIR_AGENT' | 'DA_MULTIPLIER'
   | 'LATE_CLAIM' | 'ADVANCE_15D' | 'BOARDING_PASS' | 'OVERLAP' | 'LEAVE_COMBINED' | 'TRAINING'
   | 'ROUTE_HQ' | 'OUTSIDE_TOUR' | 'ROAD_RAIL_CAP' | 'BUS_CLASS' | 'HOTEL_GST' | 'IMPLAUSIBLE_DATES' | 'CLAIM_DATE'
-  | 'AIR_REPORTING' | 'LOCAL_JOURNEY' | 'LOCAL_WITHIN_8KM' | 'DEPT_VEHICLE'
+  | 'AIR_REPORTING' | 'LOCAL_JOURNEY' | 'LOCAL_WITHIN_8KM' | 'DEPT_VEHICLE' | 'HQ_SPELLING'
 
 export interface RuleRef { title: string; source: string; para: string }
 
@@ -40,6 +40,7 @@ export const RULES: Record<RuleId, RuleRef> = {
   LEAVE_COMBINED: { title: 'Leave combined with tour', source: APP, para: '' },
   TRAINING: { title: 'Officer on training', source: APP, para: '' },
   ROUTE_HQ: { title: 'Route and headquarters', source: APP, para: '' },
+  HQ_SPELLING: { title: 'Headquarters written differently', source: APP, para: '' },
   OUTSIDE_TOUR: { title: 'Item outside the tour dates', source: APP, para: '' },
   IMPLAUSIBLE_DATES: { title: 'Unusually long journey or tour', source: APP, para: '' },
   CLAIM_DATE: { title: 'Date of the claim', source: APP, para: '' },

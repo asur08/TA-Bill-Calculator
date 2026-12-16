@@ -72,6 +72,11 @@ describe('absences: time away from headquarters, one per continuous stay away', 
     expect(absences(makeClaim({ officer: { headquarters: '' }, journeys: base }))).toEqual([{ start: '2026-02-01T08:00', end: '2026-02-05T12:00' }])
   })
 
+  test('headquarters is matched ignoring full stops and commas too: "Kochi." ends the stay away', () => {
+    const c = makeClaim({ journeys: [leg('a', 'Kochi', 'Delhi', '2026-02-01T08:00', '2026-02-01T12:00'), leg('b', 'Delhi', 'Kochi.', '2026-02-01T14:00', '2026-02-01T18:00'), leg('c', 'Kochi', 'Delhi', '2026-02-05T08:00', '2026-02-05T12:00')] })
+    expect(absences(c)).toHaveLength(2)
+  })
+
   test('no journeys, or journeys that do not move forward in time, have no absences', () => {
     expect(absences(makeClaim())).toEqual([])
     expect(absences(makeClaim({ journeys: [journey({ departure: '2026-01-20T10:00', arrival: '2026-01-18T10:00' })] }))).toEqual([])

@@ -1,4 +1,5 @@
 import { minutesAwayPerDay, toMinutes, type LocalDate, type LocalDateTime } from './datetime'
+import { samePlace } from './place'
 import { LOCAL_JOURNEY } from './rates'
 import type { Claim } from './types'
 
@@ -26,7 +27,6 @@ export function localLeg(j: Leg): { km: number; within8km: boolean } | null {
   return { km: j.localKm, within8km: j.localKm <= LOCAL_JOURNEY.minKm }
 }
 
-const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
 
 /**
  * When the journey from headquarters is a flight, time away starts at the scheduled reporting time at the airport
@@ -56,7 +56,7 @@ function stays(claim: Claim): Leg[][] {
   let current: Leg[] = []
   for (const j of legs) {
     current.push(j)
-    if (hq.trim() !== '' && same(j.to, hq)) {
+    if (samePlace(j.to, hq)) {
       out.push(current)
       current = []
     }

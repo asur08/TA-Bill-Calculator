@@ -167,3 +167,52 @@ describe('AIR_REPORTING: reporting time not entered for a flight', () => {
     expect(codes(makeClaim({ journeys: [journey()] }))).not.toContain('AIR_REPORTING')
   })
 })
+
+describe('HQ_SPELLING: a place that looks like headquarters but is written differently', () => {
+  const j = (id: string, from: string, to: string, dep: string, arr: string) => trainJourney({ id, from, to, departure: dep, arrival: arr })
+  const spelling = (c: Claim) => claimWarnings(c).filter((w) => w.code === 'HQ_SPELLING')
+
+  test('coming back to "Kochi city" and leaving again days later: warned, because the days at home would count as away', () => {
+    const c = makeClaim({ journeys: [
+      j('a', 'Kochi', 'Delhi', '2026-02-01T08:00', '2026-02-01T20:00'),
+      j('b', 'Delhi', 'Kochi city', '2026-02-02T08:00', '2026-02-02T20:00'),
+      j('c', 'Kochi city', 'Chennai', '2026-02-05T08:00', '2026-02-05T20:00'),
+      j('d', 'Chennai', 'Kochi', '2026-02-06T08:00', '2026-02-06T20:00'),
+    ] })
+    const w = spelling(c)
+    expect(w).toHaveLength(1)
+    expect(w[0].message).toMatch(/Journey 2/)
+    expect(w[0].message).toMatch(/Kochi city/)
+    expect(w[0].message).toMatch(/"Kochi"/)
+    expect(w[0].severity).toBe('warning')
+  })
+
+  test('a short stop at "Kochi Airport" between a taxi and a flight is not warned about', () => {
+    const c = makeClaim({ journeys: [
+      journey({ id: 't1', from: 'Kochi', to: 'Kochi Airport', mode: 'road', travelClass: 'taxi', km: 30, departure: '2026-02-01T05:00', arrival: '2026-02-01T06:00' }),
+      j('f1', 'Kochi Airport', 'Delhi', '2026-02-01T08:00', '2026-02-01T11:00'),
+      j('f2', 'Delhi', 'Kochi Airport', '2026-02-02T18:00', '2026-02-02T21:00'),
+      journey({ id: 't2', from: 'Kochi Airport', to: 'Kochi', mode: 'road', travelClass: 'taxi', km: 30, departure: '2026-02-02T21:30', arrival: '2026-02-02T22:30' }),
+    ] })
+    expect(spelling(c)).toEqual([])
+  })
+
+  test('starting from "Cochin" or ending at "Kochin": warned about spelling instead of the general route note', () => {
+    const c = makeClaim({ journeys: [j('a', 'Cochin', 'Delhi', '2026-02-01T08:00', '2026-02-01T20:00'), j('b', 'Delhi', 'Kochin', '2026-02-02T08:00', '2026-02-02T20:00')] })
+    expect(spelling(c).map((w) => w.message).join(' ')).toMatch(/Cochin.*Kochin|Kochin.*Cochin/s)
+    expect(spelling(c)).toHaveLength(2)
+    expect(has(c, 'ROUTE_HQ')).toBe(false)
+  })
+
+  test('written the same way (case, spaces, full stop ignored): nothing to warn about, and the stay away ends there', () => {
+    const c = makeClaim({ journeys: [j('a', 'kochi.', 'Delhi', '2026-02-01T08:00', '2026-02-01T20:00'), j('b', 'Delhi', ' KOCHI ', '2026-02-02T08:00', '2026-02-02T20:00')] })
+    expect(spelling(c)).toEqual([])
+    expect(has(c, 'ROUTE_HQ')).toBe(false)
+  })
+
+  test('a different place is the general route note, not a spelling warning', () => {
+    const c = makeClaim({ journeys: [j('a', 'Kochi', 'Chennai', '2026-02-01T08:00', '2026-02-01T20:00')] })
+    expect(spelling(c)).toEqual([])
+    expect(has(c, 'ROUTE_HQ')).toBe(true)
+  })
+})

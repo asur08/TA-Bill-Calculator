@@ -16,15 +16,88 @@ const setLevel = (user: ReturnType<typeof userEvent.setup>, level: string) => us
 const change = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 describe('officer details', () => {
-  test('name, designation, employee ID, headquarters and basic pay go into the claim', async () => {
+  test('name, employee ID and headquarters go into the claim', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     await user.type(screen.getByLabelText('Name'), 'A. Nair')
-    await user.type(screen.getByLabelText('Designation'), 'Superintendent')
     await user.type(screen.getByLabelText('Employee ID (optional)'), 'E1001')
     await user.type(screen.getByLabelText('Headquarters'), 'Kochi')
-    await user.type(screen.getByLabelText('Basic pay (Rs)'), '56100')
-    expect(latest.officer).toMatchObject({ name: 'A. Nair', designation: 'Superintendent', employeeId: 'E1001', headquarters: 'Kochi', basicPay: 5610000 })
+    expect(latest.officer).toMatchObject({ name: 'A. Nair', employeeId: 'E1001', headquarters: 'Kochi' })
+  })
+
+  test('designation is a drop-down of the office list, then "Other"', () => {
+    render(<Harness />)
+    const names = within(screen.getByLabelText('Designation')).getAllByRole('option').map((o) => o.textContent)
+    expect(names[0]).toBe('Choose')
+    expect(names.slice(1, 4)).toEqual(['Additional Director General', 'Additional Director', 'Joint Director'])
+    expect(names).toHaveLength(1 + 14 + 1)
+    expect(names.at(-1)).toBe('Other (type it)')
+  })
+
+  test('picking a designation fills its pay level and the first pay step; the officer then picks their own step', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Intelligence Officer')
+    expect(latest.officer).toMatchObject({ designation: 'Intelligence Officer', payLevel: 7, basicPay: 4490000 })
+    expect(screen.getByLabelText('Pay level')).toHaveValue('7')
+    const steps = within(screen.getByLabelText('Basic pay (Rs)')).getAllByRole('option').map((o) => o.textContent)
+    expect(steps.slice(0, 3)).toEqual(['Rs 44,900', 'Rs 46,200', 'Rs 47,600'])
+    expect(steps).toHaveLength(40)
+    await user.selectOptions(screen.getByLabelText('Basic pay (Rs)'), 'Rs 56,900')
+    expect(latest.officer.basicPay).toBe(5690000)
+  })
+
+  test('Senior Intelligence Officer: Level 8 with a note that seniors are on Level 9; moving to Level 9 moves basic pay onto its steps', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Senior Intelligence Officer')
+    expect(latest.officer).toMatchObject({ payLevel: 8, basicPay: 4760000 })
+    expect(screen.getByText(/Level 9 for senior officers/)).toBeInTheDocument()
+    await setLevel(user, '9')
+    expect(latest.officer).toMatchObject({ payLevel: 9, basicPay: 5310000 })
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Additional Assistant Director')
+    expect(latest.officer.payLevel).toBe(8)
+    expect(screen.getByText(/old name of Senior Intelligence Officer/)).toBeInTheDocument()
+  })
+
+  test('changing designation keeps the basic pay when it is also a step of the new level', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Intelligence Officer')
+    await user.selectOptions(screen.getByLabelText('Basic pay (Rs)'), 'Rs 49,000')
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Senior Intelligence Officer')
+    expect(latest.officer).toMatchObject({ payLevel: 8, basicPay: 4900000 })
+  })
+
+  test('a level the office has not confirmed says so', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Executive Assistant')
+    expect(latest.officer.payLevel).toBe(6)
+    expect(screen.getByText(/Level 6 is to be confirmed by the office/)).toBeInTheDocument()
+  })
+
+  test('"Other": the officer types the designation and picks the level by hand', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    expect(screen.queryByLabelText('Designation (type it)')).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Other (type it)')
+    await user.type(screen.getByLabelText('Designation (type it)'), 'Superintendent')
+    expect(latest.officer.designation).toBe('Superintendent')
+    expect(screen.getByLabelText('Designation')).toHaveValue('other')
+    await setLevel(user, '8')
+    expect(latest.officer).toMatchObject({ payLevel: 8, basicPay: 4760000 })
+  })
+
+  test('a saved claim with a designation not on the list, and a basic pay that is not a step, opens unchanged', () => {
+    const c = emptyClaim('2026-02-10', 'TA-T')
+    c.officer = { ...c.officer, designation: 'Superintendent', payLevel: 7, basicPay: 5610000 }
+    render(<Harness initial={c} />)
+    expect(screen.getByLabelText('Designation')).toHaveValue('other')
+    expect(screen.getByLabelText('Designation (type it)')).toHaveValue('Superintendent')
+    expect(screen.getByLabelText('Basic pay (Rs)')).toHaveValue('5610000')
+    expect(screen.getByRole('option', { name: 'Rs 56,100 (not a pay step of Level 7)' })).toBeInTheDocument()
+    expect(latest.officer.basicPay).toBe(5610000)
   })
 
   test('pay level is a drop-down from 1 to 18', async () => {
@@ -59,6 +132,32 @@ describe('journeys', () => {
     fireEvent.change(screen.getAllByLabelText('To')[0], { target: { value: 'Bengaluru' } })
     await user.click(screen.getByRole('button', { name: 'Add journey' }))
     expect(latest.journeys[1].from).toBe('Bengaluru')
+  })
+
+  test('From and To suggest headquarters and the places already used', async () => {
+    const user = userEvent.setup()
+    const c = emptyClaim('2026-02-10', 'TA-T')
+    c.officer.headquarters = 'Kochi'
+    render(<Harness initial={c} />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: 'Bengaluru' } })
+    const listId = screen.getByLabelText('To').getAttribute('list')
+    expect(listId).toBeTruthy()
+    expect(screen.getByLabelText('From').getAttribute('list')).toBe(listId)
+    const options = [...document.getElementById(listId!)!.querySelectorAll('option')].map((o) => o.getAttribute('value'))
+    expect(options).toEqual(['Kochi', 'Bengaluru'])
+  })
+
+  test('a place that looks like headquarters but is written differently gets a note under the box', async () => {
+    const user = userEvent.setup()
+    const c = emptyClaim('2026-02-10', 'TA-T')
+    c.officer.headquarters = 'Kochi'
+    render(<Harness initial={c} />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: 'Kochi city' } })
+    expect(screen.getByText('This looks like headquarters but is written differently. If it is headquarters, write "Kochi" exactly.')).toBeInTheDocument()
+    fireEvent.change(screen.getByLabelText('To'), { target: { value: 'kochi' } })
+    expect(screen.queryByText(/looks like headquarters/)).toBeNull()
   })
 
   test('a journey can be removed', async () => {
