@@ -61,7 +61,19 @@ export function fareLines(claim: Claim): { lines: LineResult[]; flags: Flag[]; w
     if (j.mode === 'air' && ent.airMax === null) {
       // Level 5 and below: no air entitlement.
       ruleId = 'FARE_L5_AIR'
-      if (j.airPermission === 'yes') {
+      if (j.airPermission === 'yes' && j.travelClass !== 'economy') {
+        // Permission to fly covers economy; a higher class is paid at the economy fare the officer enters.
+        ruleId = 'FARE_HIGHER_CLASS'
+        const economy = j.entitledClassFare ?? 0
+        if (economy <= 0) {
+          amount = 0
+          warnings.push({ code: 'FARE_HIGHER_CLASS', severity: 'warning', message: `${where}: the flight was allowed in advance, but in ${nameOf(j.travelClass)}; enter the economy fare and attach the screenshot from the booking website` })
+          reason = `Flight was allowed in advance, but ${nameOf(j.travelClass)} is above economy; the economy fare is not entered, so nothing is allowed yet`
+        } else {
+          amount = Math.min(j.farePaid, economy)
+          reason = `Flight was allowed in advance, but ${nameOf(j.travelClass)} is above economy; fare paid ${formatRupees(j.farePaid)}, economy fare ${formatRupees(economy)} → ${formatRupees(amount)}`
+        }
+      } else if (j.airPermission === 'yes') {
         amount = j.farePaid
         reason = `Flight was allowed in advance by the competent authority, so the actual fare ${formatRupees(j.farePaid)} is allowed`
       } else {
@@ -144,8 +156,11 @@ export function journeyInputs(j: Journey, level: number): {
   }
   const ent = getEntitlement(level, date)
   if (j.mode === 'air' && ent.airMax === null) {
-    const needFare = j.airPermission !== 'yes'
-    return { askAirPermission: true, askEntitledFare: needFare, entitledFareFor: needFare ? 'l5air' : null }
+    if (j.airPermission === 'yes') {
+      const higher = j.travelClass !== 'economy'
+      return { askAirPermission: true, askEntitledFare: higher, entitledFareFor: higher ? 'higher' : null }
+    }
+    return { askAirPermission: true, askEntitledFare: true, entitledFareFor: 'l5air' }
   }
   const entitled = j.mode === 'air' ? ent.airMax! : j.trainType === 'premium' ? ent.premiumTrainMax : ent.trainMax
   const higher = isAbove(j, entitled)

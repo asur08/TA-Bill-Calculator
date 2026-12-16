@@ -48,7 +48,7 @@ export function JourneyRows({ claim, set, err }: Props) {
   return (
     <section aria-labelledby="journeys-h">
       <h3 id="journeys-h">Journeys</h3>
-      {err('journeys') && <p role="alert" className="error">{err('journeys')}</p>}
+      {err('journeys') && <p className="error">{err('journeys')}</p>}
       {claim.journeys.map((j, i) => {
         const at = (f: string) => `journeys.${i}.${f}`
         const up = (patch: Partial<Journey>) => replace(i, { ...j, ...patch })
@@ -67,8 +67,8 @@ export function JourneyRows({ claim, set, err }: Props) {
           <fieldset key={j.id} className="card">
             <legend>Journey {i + 1}</legend>
             <div className="grid">
-              <TextField label="From" value={j.from} onChange={(v) => up({ from: v })} error={err(at('from'))} />
-              <TextField label="To" value={j.to} onChange={(v) => up({ to: v })} error={err(at('to'))} />
+              <TextField required label="From" value={j.from} onChange={(v) => up({ from: v })} error={err(at('from'))} />
+              <TextField required label="To" value={j.to} onChange={(v) => up({ to: v })} error={err(at('to'))} />
               <SelectField label="Mode of travel" value={j.mode} onChange={(v) => changeMode(v as Mode)} options={MODES} />
               <SelectField
                 label={j.mode === 'road' ? 'Kind of road travel' : 'Class travelled'}
@@ -82,8 +82,8 @@ export function JourneyRows({ claim, set, err }: Props) {
               <CheckField label="Premium train (Shatabdi, Rajdhani, Duronto, Premium, Suvidha)" checked={j.trainType === 'premium'} onChange={togglePremium} />
             )}
             <div className="grid">
-              <TextField label="Scheduled departure" type="datetime-local" value={j.departure} onChange={(v) => up({ departure: v })} error={err(at('departure'))} />
-              <TextField label="Scheduled arrival" type="datetime-local" value={j.arrival} onChange={(v) => up({ arrival: v })} error={err(at('arrival'))} />
+              <TextField required label="Scheduled departure" type="datetime-local" value={j.departure} onChange={(v) => up({ departure: v })} error={err(at('departure'))} />
+              <TextField required label="Scheduled arrival" type="datetime-local" value={j.arrival} onChange={(v) => up({ arrival: v })} error={err(at('arrival'))} />
               <MoneyField
                 label="Fare paid (Rs)"
                 value={j.farePaid}

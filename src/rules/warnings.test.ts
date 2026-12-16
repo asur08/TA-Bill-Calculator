@@ -145,3 +145,16 @@ describe('IMPLAUSIBLE_DATES: dates that are allowed but worth a second look', ()
     expect(has(test1Claim(), 'IMPLAUSIBLE_DATES')).toBe(false)
   })
 })
+
+describe('CLAIM_DATE: the claim is dated before the tour ended', () => {
+  test('a submission date before the return is warned about, with both dates', () => {
+    const w = claimWarnings(submitted('2026-01-19')).find((x) => x.code === 'CLAIM_DATE')!
+    expect(w.severity).toBe('warning')
+    expect(w.message).toContain('19.01.2026')
+    expect(w.message).toContain('20.01.2026')
+  })
+  test('submitting on the day of return, or later, is fine', () => {
+    expect(has(submitted('2026-01-20'), 'CLAIM_DATE')).toBe(false)
+    expect(has(submitted('2026-01-25'), 'CLAIM_DATE')).toBe(false)
+  })
+})

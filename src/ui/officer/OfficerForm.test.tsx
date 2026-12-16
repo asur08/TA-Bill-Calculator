@@ -201,7 +201,7 @@ describe('hotel, taxi and other items', () => {
   test('other items: free meals and stay (with help), advance, leave, training, submission date', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    expect(screen.getByText('If only a meal or only the stay was free, claim that part by hand.')).toBeInTheDocument()
+    expect(screen.getByText('Tick only if both were free. If only the stay was free, leave this unticked and add no hotel stay. If only meals were free, leave it unticked and tell the accounts section: this calculator cannot reduce the food allowance for that.')).toBeInTheDocument()
     await user.click(screen.getByLabelText('Free meals and stay were provided'))
     await user.type(screen.getByLabelText('Advance taken (Rs)'), '3000')
     await user.click(screen.getByLabelText('Leave was combined with the tour'))
@@ -218,12 +218,52 @@ describe('errors', () => {
     expect(screen.queryAllByRole('alert')).toHaveLength(0)
   })
 
-  test('once the officer asks for the bill, every missing detail is marked', () => {
+  test('once the officer asks for the bill, every missing detail is marked, with ONE summary for screen readers', () => {
     render(<Harness showAll />)
     expect(screen.getByLabelText('Name')).toBeInvalid()
     expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(/name/i)
-    expect(screen.getAllByRole('alert').length).toBeGreaterThan(3)
+    const alerts = screen.getAllByRole('alert')
+    expect(alerts).toHaveLength(1)
+    expect(alerts[0]).toHaveTextContent(/Please fix/)
+    expect(alerts[0]).toHaveTextContent("Officer: Enter the officer's name")
+    expect(alerts[0]).toHaveTextContent('Journeys: Add at least one journey')
     expect(screen.getByText('Add at least one journey')).toBeInTheDocument()
+  })
+
+  test('the summary says which journey, stay or taxi day each problem is in', async () => {
+    const user = userEvent.setup()
+    const c = emptyClaim('2026-02-10', 'TA-T')
+    c.journeys = [
+      { id: 'a', from: 'Kochi', to: 'Delhi', mode: 'train', travelClass: '2AC', trainType: 'regular', departure: '2026-02-02T09:00', arrival: '2026-02-02T13:00', farePaid: 0, ticketNo: '' },
+      { id: 'b', from: 'Delhi', to: '', mode: 'train', travelClass: '2AC', trainType: 'regular', departure: '2026-02-03T09:00', arrival: '2026-02-03T13:00', farePaid: 0, ticketNo: '' },
+    ]
+    render(<Harness initial={c} showAll />)
+    expect(screen.getByRole('alert')).toHaveTextContent('Journey 2: Enter where the journey ends')
+    await user.click(screen.getByRole('button', { name: 'Add hotel stay' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Hotel stay 1: Enter the hotel name')
+  })
+
+  test('required boxes are marked as required for screen readers', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    for (const label of ['Name', 'Designation', 'Employee ID', 'Headquarters', 'Date of submitting the claim']) {
+      expect(screen.getByLabelText(label)).toBeRequired()
+    }
+    expect(screen.getByLabelText('Basic pay (Rs)')).not.toBeRequired()
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    for (const label of ['From', 'To', 'Scheduled departure', 'Scheduled arrival']) expect(screen.getByLabelText(label)).toBeRequired()
+    expect(screen.getByLabelText('Ticket or PNR number')).not.toBeRequired()
+  })
+
+  test('an amount pasted with commas is taken', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    const fare = screen.getByLabelText('Fare paid (Rs)')
+    await user.click(fare)
+    await user.paste('1,200')
+    expect(latest.journeys[0].farePaid).toBe(120000)
+    expect(fare).toHaveValue('1,200')
   })
 })
 

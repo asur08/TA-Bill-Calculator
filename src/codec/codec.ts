@@ -4,6 +4,8 @@ import QRCode from 'qrcode'
 import { tourSpan, type Claim, type ClaimResult, type Paise, type Settings } from '../rules'
 
 const PREFIX = 'TAB1:'
+/** Kinds of claim planned for Stage 4: a bill of one of these was made by a newer version of the app. */
+const FUTURE_KINDS = ['transfer', 'training', 'ltc']
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** The settings that change a calculation, kept short: the X-class city list is a fingerprint, not the whole list. */
@@ -104,7 +106,7 @@ const oneOf = (...xs: string[]): Pred => (v) => typeof v === 'string' && xs.incl
 const obj = (shape: Record<string, Pred>): Pred => (v) => isObj(v) && Object.entries(shape).every(([k, p]) => p(v[k]))
 
 const claimShape = obj({
-  schemaVersion: num, kind: str, claimId: str, createdOn: str, submittedOn: str,
+  schemaVersion: num, kind: oneOf('tour'), claimId: str, createdOn: str, submittedOn: str,
   officer: obj({ name: str, designation: str, employeeId: str, payLevel: level, basicPay: num, headquarters: str }),
   journeys: arr(obj({
     id: str, from: str, to: str, mode: oneOf('air', 'train', 'road'), travelClass: str, departure: str, arrival: str, farePaid: num, ticketNo: str,
@@ -153,7 +155,7 @@ export function decodeBill(text: string): DecodeResult {
   if (parsed.v !== 1) return { ok: false, reason: 'damaged' }
 
   const rawClaim = isObj(parsed.claim) ? parsed.claim : undefined
-  if (rawClaim && ((typeof rawClaim.schemaVersion === 'number' && rawClaim.schemaVersion > 1) || (typeof rawClaim.kind === 'string' && rawClaim.kind !== 'tour'))) {
+  if (rawClaim && ((typeof rawClaim.schemaVersion === 'number' && rawClaim.schemaVersion > 1) || (typeof rawClaim.kind === 'string' && FUTURE_KINDS.includes(rawClaim.kind)))) {
     return { ok: false, reason: 'newerVersion' }
   }
   const claim = migrateClaim(parsed.claim)

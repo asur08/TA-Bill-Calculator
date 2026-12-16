@@ -109,6 +109,13 @@ describe('totals, advance and bad input', () => {
     expect(calculateClaim(c, DEFAULT_SETTINGS).netPayable).toBe(-88100)
   })
 
+  test('with rounding on, the net payable is a whole rupee amount too (an advance with paise)', () => {
+    const c = test1Claim()
+    expect(calculateClaim({ ...c, other: { ...c.other, advance: 100050 } }, DEFAULT_SETTINGS).netPayable).toBe(411900) // 5,119.00 - 1,000.50 = 4,118.50 -> 4,119
+    expect(calculateClaim({ ...c, other: { ...c.other, advance: 600050 } }, DEFAULT_SETTINGS).netPayable).toBe(-88200) // refund 881.50 -> 882
+    expect(calculateClaim({ ...c, other: { ...c.other, advance: 100050 } }, { ...DEFAULT_SETTINGS, roundTotal: false }).netPayable).toBe(411825) // rounding off: paise kept
+  })
+
   test('arrival before departure: errors, no lines, zero totals (Review Focus 2)', () => {
     const bad = calculateClaim(makeClaim({ journeys: [journey({ departure: '2026-01-20T10:00', arrival: '2026-01-18T14:00' })] }), DEFAULT_SETTINGS)
     expect(bad.errors[0].field).toBe('journeys.0.arrival')

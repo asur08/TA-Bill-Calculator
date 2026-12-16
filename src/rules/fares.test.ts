@@ -219,3 +219,29 @@ describe('journeyInputs: which extra questions the form should ask', () => {
     expect(() => journeyInputs(trainJourney({ departure: '' }), 7)).not.toThrow()
   })
 })
+
+describe('Level 5 flight allowed in advance, but not in economy', () => {
+  test('business or club class is capped at the economy fare the officer enters', () => {
+    const r = fareLines(claimOf(5, airJourney({ travelClass: 'business', farePaid: 1500000, entitledClassFare: 600000, airPermission: 'yes' })))
+    expect(r.lines[0].allowed).toBe(600000)
+    expect(r.lines[0].ruleId).toBe('FARE_HIGHER_CLASS')
+    expect(r.lines[0].reason).toMatch(/allowed in advance.*economy/i)
+    expect(r.flags).toEqual([])
+    expect(fareLines(claimOf(5, airJourney({ travelClass: 'club', farePaid: 1500000, entitledClassFare: 600000, airPermission: 'yes' }))).lines[0].allowed).toBe(600000)
+  })
+
+  test('without the economy fare entered: nothing allowed yet, and a warning asks for it', () => {
+    const r = fareLines(claimOf(5, airJourney({ travelClass: 'business', farePaid: 1500000, airPermission: 'yes' })))
+    expect(r.lines[0].allowed).toBe(0)
+    expect(r.warnings.some((w) => w.code === 'FARE_HIGHER_CLASS')).toBe(true)
+  })
+
+  test('economy with permission is still the actual fare', () => {
+    expect(fareLines(claimOf(5, airJourney({ travelClass: 'economy', farePaid: 600000, airPermission: 'yes' }))).lines[0].allowed).toBe(600000)
+  })
+
+  test('the form asks for the economy fare in that case', () => {
+    expect(journeyInputs(airJourney({ travelClass: 'business', airPermission: 'yes' }), 5)).toEqual({ askAirPermission: true, askEntitledFare: true, entitledFareFor: 'higher' })
+    expect(journeyInputs(airJourney({ travelClass: 'economy', airPermission: 'yes' }), 5).askEntitledFare).toBe(false)
+  })
+})

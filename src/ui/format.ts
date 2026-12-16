@@ -9,8 +9,10 @@ export function rupeesText(p: Paise): string {
 export function parseRupees(text: string): Paise | null {
   const t = text.trim()
   if (t === '') return 0
-  if (!/^\d+(\.\d{0,2})?$/.test(t)) return null
-  try { return rupeesToPaise(t) } catch { return null }
+  // People paste amounts as "1,20,000.50", "Rs 1,200" or "₹1,200": the grouping commas and the sign are dropped.
+  const plain = t.replace(/^(₹|rs\.?)\s*/i, '').replace(/,/g, '')
+  if (!/^\d+(\.\d{0,2})?$/.test(plain)) return null
+  try { return rupeesToPaise(plain) } catch { return null }
 }
 
 export { formatDateTime } from '../rules'

@@ -26,6 +26,11 @@ export function claimWarnings(claim: Claim): Warning[] {
     }
   }
 
+  // A claim cannot be made before the tour has ended.
+  if (span && claim.submittedOn < dateOf(span.end)) {
+    out.push({ code: 'CLAIM_DATE', severity: 'warning', message: `The claim is dated ${formatDate(claim.submittedOn)}, before the tour ended on ${formatDate(dateOf(span.end))}. Check the date of submitting the claim` })
+  }
+
   // Advance: the adjustment bill is due within 15 days of return.
   if (claim.other.advance > 0) {
     if (span) {

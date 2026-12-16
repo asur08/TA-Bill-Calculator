@@ -13,6 +13,9 @@ import { claimWarnings } from './warnings'
 
 export const ENGINE_VERSION = '1.0.0'
 
+/** The amount paid or refunded is a whole rupee amount when rounding is on; a refund is rounded on its size. */
+const roundNet = (net: number) => (net < 0 ? -roundToRupee(-net) : roundToRupee(net))
+
 const ZERO: Record<LineCategory, number> = { fare: 0, food: 0, hotel: 0, taxi: 0 }
 
 export function calculateClaim(claim: Claim, settings: Settings): ClaimResult {
@@ -48,7 +51,7 @@ export function calculateClaim(claim: Claim, settings: Settings): ClaimResult {
     totalAllowedExact,
     totalAllowed,
     advance,
-    netPayable: totalAllowed - advance,
+    netPayable: settings.roundTotal ? roundNet(totalAllowed - advance) : totalAllowed - advance,
     provisional: fares.flags.some((f) => f.decided === undefined),
     ...common,
   }

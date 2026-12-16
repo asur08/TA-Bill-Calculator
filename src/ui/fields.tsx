@@ -2,18 +2,19 @@
 import { useEffect, useId, useState, type ReactNode } from 'react'
 import { parseRupees, rupeesText } from './format'
 
-interface Shared { label: string; error?: string; hint?: string }
+interface Shared { label: string; error?: string; hint?: string; required?: boolean }
 
-function Shell({ label, error, hint, id, children }: Shared & { id: string; children: (aria: { id: string; 'aria-invalid': boolean; 'aria-describedby'?: string }) => ReactNode }) {
+function Shell({ label, error, hint, required, id, children }: Shared & { id: string; children: (aria: { id: string; 'aria-invalid': boolean; 'aria-describedby'?: string; 'aria-required'?: boolean }) => ReactNode }) {
   const hintId = `${id}-hint`
   const errId = `${id}-err`
   const describedBy = [hint ? hintId : '', error ? errId : ''].filter(Boolean).join(' ') || undefined
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      {children({ id, 'aria-invalid': !!error, 'aria-describedby': describedBy })}
+      {children({ id, 'aria-invalid': !!error, 'aria-describedby': describedBy, 'aria-required': required || undefined })}
       {hint && <p id={hintId} className="hint">{hint}</p>}
-      {error && <p id={errId} role="alert" className="error">{error}</p>}
+      {/* Not an alert: after "Work out the bill" the form shows ONE summary alert instead of one per box. */}
+      {error && <p id={errId} className="error">{error}</p>}
     </div>
   )
 }

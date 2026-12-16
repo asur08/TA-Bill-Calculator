@@ -18,8 +18,16 @@ describe('rupee boxes', () => {
     expect(parseRupees('0.07')).toBe(7)
   })
 
+  test('parseRupees accepts amounts written with commas or a rupee sign, as people paste them', () => {
+    expect(parseRupees('1,200')).toBe(120000)
+    expect(parseRupees('1,20,000.50')).toBe(12000050)
+    expect(parseRupees('₹ 1,200')).toBe(120000)
+    expect(parseRupees('Rs 1,200')).toBe(120000)
+    expect(parseRupees('Rs. 450')).toBe(45000)
+  })
+
   test('parseRupees rejects what is not an amount', () => {
-    for (const bad of ['abc', '-5', '1,200', '12.345', '1e3', '₹5', '.']) expect(parseRupees(bad)).toBeNull()
+    for (const bad of ['abc', '-5', '12.345', '1e3', '.', ',', '₹', 'Rs']) expect(parseRupees(bad)).toBeNull()
   })
 
   test('what rupeesText shows, parseRupees reads back', () => {

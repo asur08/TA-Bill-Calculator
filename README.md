@@ -25,6 +25,8 @@ headquarters, so if one claim holds two separate tours, the days at home between
 Flagged items need a decision and count at the *lower* figure until decided (the bill is marked "Provisional"):
 a Level 5 or below officer who flew without prior permission (air fare or entitled train fare), and an air ticket not
 booked through Balmer Lawrie, Ashok Travels or IRCTC.
+A Level 5 or below flight that *was* allowed in advance is paid in full in economy; business or club class is paid at
+the economy fare the officer enters.
 
 ## Running it
 

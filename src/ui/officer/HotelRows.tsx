@@ -23,10 +23,10 @@ export function HotelRows({ claim, set, err }: Props) {
           <fieldset key={s.id} className="card">
             <legend>Hotel stay {i + 1}</legend>
             <div className="grid">
-              <TextField label="Check-in date" type="date" value={s.checkIn} onChange={(v) => up({ checkIn: v })} error={err(at('checkIn'))} />
-              <TextField label="Check-out date" type="date" value={s.checkOut} onChange={(v) => up({ checkOut: v })} error={err(at('checkOut'))} />
-              <TextField label="Hotel name" value={s.hotelName} onChange={(v) => up({ hotelName: v })} error={err(at('hotelName'))} />
-              <TextField label="City" value={s.city} onChange={(v) => up({ city: v })} error={err(at('city'))} />
+              <TextField required label="Check-in date" type="date" value={s.checkIn} onChange={(v) => up({ checkIn: v })} error={err(at('checkIn'))} />
+              <TextField required label="Check-out date" type="date" value={s.checkOut} onChange={(v) => up({ checkOut: v })} error={err(at('checkOut'))} />
+              <TextField required label="Hotel name" value={s.hotelName} onChange={(v) => up({ hotelName: v })} error={err(at('hotelName'))} />
+              <TextField required label="City" value={s.city} onChange={(v) => up({ city: v })} error={err(at('city'))} />
               <MoneyField label="Room charge (without GST) (Rs)" value={s.amountPaid} onChange={(v) => up({ amountPaid: v })} error={err(at('amountPaid'))} />
               <MoneyField label="GST paid (Rs)" value={s.gstPaid ?? 0} onChange={(v) => up({ gstPaid: v === 0 ? undefined : v })} error={err(at('gstPaid'))} />
             </div>

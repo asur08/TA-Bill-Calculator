@@ -25,7 +25,7 @@ export function TaxiRows({ claim, set, err }: Props) {
           <fieldset key={t.id} className="card">
             <legend>Local taxi {i + 1}</legend>
             <div className="grid">
-              <TextField label="Taxi date" type="date" value={t.date} onChange={(v) => up({ date: v })} error={err(at('date'))} />
+              <TextField required label="Taxi date" type="date" value={t.date} onChange={(v) => up({ date: v })} error={err(at('date'))} />
               <MoneyField label="Taxi amount (Rs)" value={t.amount} onChange={(v) => up({ amount: v })} error={err(at('amount'))} />
               <TextField label="Vehicle number" value={t.vehicleNo} onChange={(v) => up({ vehicleNo: v })} />
               {asksKm && <NumberField label="Km run in the city" hint="Levels 12 and 13: up to 50 km a day." value={t.km} onChange={(v) => up({ km: v })} error={err(at('km'))} />}
