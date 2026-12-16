@@ -1,0 +1,228 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
+import { describe, expect, test } from 'vitest'
+import { OfficerForm } from './OfficerForm'
+import { emptyClaim } from '../claimFactory'
+import { validateClaim, type Claim } from '../../rules'
+
+let latest: Claim
+function Harness({ initial, showAll = false }: { initial?: Claim; showAll?: boolean }) {
+  const [claim, setClaim] = useState(initial ?? emptyClaim('2026-02-10', 'TA-T'))
+  latest = claim
+  return <OfficerForm claim={claim} onChange={setClaim} errors={validateClaim(claim)} showAll={showAll} />
+}
+const setLevel = (user: ReturnType<typeof userEvent.setup>, level: string) => user.selectOptions(screen.getByLabelText('Pay level'), level)
+const change = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+
+describe('officer details', () => {
+  test('name, designation, employee ID, headquarters and basic pay go into the claim', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.type(screen.getByLabelText('Name'), 'A. Nair')
+    await user.type(screen.getByLabelText('Designation'), 'Superintendent')
+    await user.type(screen.getByLabelText('Employee ID'), 'E1001')
+    await user.type(screen.getByLabelText('Headquarters'), 'Kochi')
+    await user.type(screen.getByLabelText('Basic pay (Rs)'), '56100')
+    expect(latest.officer).toMatchObject({ name: 'A. Nair', designation: 'Superintendent', employeeId: 'E1001', headquarters: 'Kochi', basicPay: 5610000 })
+  })
+
+  test('pay level is a drop-down from 1 to 18', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    const select = screen.getByLabelText('Pay level')
+    expect(within(select).getAllByRole('option').map((o) => o.textContent)).toEqual(Array.from({ length: 18 }, (_, i) => String(i + 1)))
+    await setLevel(user, '12')
+    expect(latest.officer.payLevel).toBe(12)
+  })
+})
+
+describe('journeys', () => {
+  test('adding a journey shows its fields', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    expect(screen.queryByLabelText('From')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    for (const label of ['From', 'To', 'Mode of travel', 'Class travelled', 'Scheduled departure', 'Scheduled arrival', 'Fare paid (Rs)', 'Ticket or PNR number']) {
+      expect(screen.getByLabelText(label)).toBeInTheDocument()
+    }
+    expect(latest.journeys).toHaveLength(1)
+  })
+
+  test('the first journey starts from headquarters, the next from where the last one ended', async () => {
+    const user = userEvent.setup()
+    const c = emptyClaim('2026-02-10', 'TA-T')
+    c.officer.headquarters = 'Kochi'
+    render(<Harness initial={c} />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    expect(latest.journeys[0].from).toBe('Kochi')
+    fireEvent.change(screen.getAllByLabelText('To')[0], { target: { value: 'Bengaluru' } })
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    expect(latest.journeys[1].from).toBe('Bengaluru')
+  })
+
+  test('a journey can be removed', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    await user.click(screen.getByRole('button', { name: 'Remove journey 1' }))
+    expect(latest.journeys).toEqual([])
+  })
+
+  test('money boxes take rupees and store paise', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    const fare = screen.getByLabelText('Fare paid (Rs)')
+    await user.type(fare, '1200.50')
+    expect(latest.journeys[0].farePaid).toBe(120050)
+    await user.clear(fare)
+    expect(latest.journeys[0].farePaid).toBe(0)
+    await user.type(fare, '12abc')
+    expect(fare).toHaveValue('12')
+    expect(latest.journeys[0].farePaid).toBe(1200)
+  })
+
+  test('date and time boxes store the scheduled times', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    change('Scheduled departure', '2026-01-18T14:00')
+    change('Scheduled arrival', '2026-01-19T06:00')
+    expect(latest.journeys[0]).toMatchObject({ departure: '2026-01-18T14:00', arrival: '2026-01-19T06:00' })
+  })
+
+  test('arrival before departure shows an error next to the arrival box', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    change('Scheduled departure', '2026-01-20T10:00')
+    change('Scheduled arrival', '2026-01-18T14:00')
+    const arrival = screen.getByLabelText('Scheduled arrival')
+    expect(arrival).toBeInvalid()
+    expect(arrival).toHaveAccessibleDescription(/after departure/i)
+  })
+
+  test('changing the mode to air shows the booking agent and boarding pass', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    expect(screen.queryByLabelText(/Booked through/)).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Mode of travel'), 'air')
+    expect(screen.getByLabelText(/Booked through/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Boarding pass attached')).toBeInTheDocument()
+    expect(latest.journeys[0].travelClass).toBe('economy')
+  })
+
+  test('Level 5 and air: asks if the flight was allowed in advance (Level 7 does not)', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    await user.selectOptions(screen.getByLabelText('Mode of travel'), 'air')
+    expect(screen.queryByText(/allowed in advance/i)).toBeNull()
+    await setLevel(user, '5')
+    expect(screen.getByLabelText(/allowed in advance/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/fare of the entitled/i)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText(/allowed in advance/i), 'yes')
+    expect(latest.journeys[0].airPermission).toBe('yes')
+    expect(screen.queryByLabelText(/fare of the entitled/i)).toBeNull()
+  })
+
+  test('a class above the entitlement asks for the entitled-class fare and mentions the screenshot', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    expect(screen.queryByLabelText(/fare of the entitled/i)).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Class travelled'), '1AC')
+    expect(screen.getByLabelText(/fare of the entitled/i)).toBeInTheDocument()
+    expect(screen.getByText(/screenshot/i)).toBeInTheDocument()
+  })
+
+  test('Executive class appears only after the premium-train tick', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    const options = () => within(screen.getByLabelText('Class travelled')).getAllByRole('option').map((o) => o.textContent)
+    expect(options().join()).not.toMatch(/Executive/)
+    await user.click(screen.getByLabelText(/Premium train/))
+    expect(options().join()).toMatch(/Executive/)
+    expect(latest.journeys[0].trainType).toBe('premium')
+    await user.selectOptions(screen.getByLabelText('Class travelled'), 'EC')
+    await user.click(screen.getByLabelText(/Premium train/))
+    expect(latest.journeys[0].travelClass).not.toBe('EC')
+  })
+
+  test('road: kind of travel, km, state rate; a bus between rail-connected places asks for the train fare', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    await user.selectOptions(screen.getByLabelText('Mode of travel'), 'road')
+    expect(screen.getByLabelText('Kind of road travel')).toBeInTheDocument()
+    expect(screen.getByLabelText('Km run')).toBeInTheDocument()
+    expect(screen.getByLabelText(/State-notified rate per km/)).toBeInTheDocument()
+    expect(within(screen.getByLabelText('Kind of road travel')).getByRole('option', { name: 'AC bus' })).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Kind of road travel'), 'bus')
+    expect(screen.queryByLabelText(/fare of the entitled/i)).toBeNull()
+    await user.click(screen.getByLabelText('Between places connected by rail'))
+    expect(screen.getByLabelText(/fare of the entitled/i)).toBeInTheDocument()
+  })
+})
+
+describe('hotel, taxi and other items', () => {
+  test('a hotel stay has a room charge without GST, a separate GST box and a bill tick', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add hotel stay' }))
+    await user.type(screen.getByLabelText('Room charge (without GST) (Rs)'), '2400')
+    await user.type(screen.getByLabelText('GST paid (Rs)'), '288')
+    await user.click(screen.getByLabelText('Hotel bill attached'))
+    await user.type(screen.getByLabelText('Hotel name'), 'Hotel Test')
+    await user.type(screen.getByLabelText('City'), 'Bengaluru')
+    change('Check-in date', '2026-01-18')
+    change('Check-out date', '2026-01-20')
+    expect(latest.hotelStays[0]).toMatchObject({ amountPaid: 240000, gstPaid: 28800, billAttached: true, hotelName: 'Hotel Test', city: 'Bengaluru', checkIn: '2026-01-18', checkOut: '2026-01-20' })
+  })
+
+  test('local taxi: amount and vehicle number; km only for Levels 12 and 13', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add local taxi day' }))
+    change('Taxi date', '2026-01-18')
+    await user.type(screen.getByLabelText('Taxi amount (Rs)'), '300')
+    await user.type(screen.getByLabelText('Vehicle number'), 'KA01AB1234')
+    expect(latest.localTaxi[0]).toMatchObject({ date: '2026-01-18', amount: 30000, vehicleNo: 'KA01AB1234' })
+    expect(screen.queryByLabelText('Km run in the city')).toBeNull()
+    await setLevel(user, '13')
+    expect(screen.getByLabelText('Km run in the city')).toBeInTheDocument()
+    await setLevel(user, '14')
+    expect(screen.queryByLabelText('Km run in the city')).toBeNull()
+  })
+
+  test('other items: free meals and stay (with help), advance, leave, training, submission date', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    expect(screen.getByText('If only a meal or only the stay was free, claim that part by hand.')).toBeInTheDocument()
+    await user.click(screen.getByLabelText('Free meals and stay were provided'))
+    await user.type(screen.getByLabelText('Advance taken (Rs)'), '3000')
+    await user.click(screen.getByLabelText('Leave was combined with the tour'))
+    await user.click(screen.getByLabelText('Officer is on training'))
+    change('Date of submitting the claim', '2026-02-12')
+    expect(latest.other).toEqual({ freeMealsAndStay: true, advance: 300000, leaveCombined: true, onTraining: true })
+    expect(latest.submittedOn).toBe('2026-02-12')
+  })
+})
+
+describe('errors', () => {
+  test('an untouched empty form does not shout at the officer', () => {
+    render(<Harness />)
+    expect(screen.queryAllByRole('alert')).toHaveLength(0)
+  })
+
+  test('once the officer asks for the bill, every missing detail is marked', () => {
+    render(<Harness showAll />)
+    expect(screen.getByLabelText('Name')).toBeInvalid()
+    expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(/name/i)
+    expect(screen.getAllByRole('alert').length).toBeGreaterThan(3)
+    expect(screen.getByText('Add at least one journey')).toBeInTheDocument()
+  })
+})

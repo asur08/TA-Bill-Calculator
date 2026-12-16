@@ -1,9 +1,9 @@
 /** Fares by entitlement (OM para 2 A(i), A(ii)), with sanction flags from the office brief. */
-import { dateOf } from './datetime'
+import { dateOf, isLocalDateTime } from './datetime'
 import { formatRupees } from './money'
 import { roadFare } from './mileage'
 import {
-  AIR_CLASS_ORDER, AUTHORISED_AIR_AGENTS, getEntitlement, TRAIN_CLASS_ORDER,
+  AIR_CLASS_ORDER, AUTHORISED_AIR_AGENTS, EARLIEST_RATE_DATE, getEntitlement, TRAIN_CLASS_ORDER,
 } from './rates'
 import type { Claim, Decision, Flag, Journey, LineResult, Paise, RuleId, Warning } from './types'
 
@@ -126,4 +126,25 @@ export function fareLines(claim: Claim): { lines: LineResult[]; flags: Flag[]; w
   }
 
   return { lines, flags, warnings }
+}
+
+/** Which extra questions the form should ask for a journey (kept here so the screens never decide rules). */
+export function journeyInputs(j: Journey, level: number): {
+  askAirPermission: boolean
+  askEntitledFare: boolean
+  entitledFareFor: 'higher' | 'l5air' | 'rail' | null
+} {
+  const date = isLocalDateTime(j.departure) ? dateOf(j.departure) : EARLIEST_RATE_DATE
+  if (j.mode === 'road') {
+    const rail = !!j.railConnected && (j.travelClass === 'bus' || j.travelClass === 'acBus')
+    return { askAirPermission: false, askEntitledFare: rail, entitledFareFor: rail ? 'rail' : null }
+  }
+  const ent = getEntitlement(level, date)
+  if (j.mode === 'air' && ent.airMax === null) {
+    const needFare = j.airPermission !== 'yes'
+    return { askAirPermission: true, askEntitledFare: needFare, entitledFareFor: needFare ? 'l5air' : null }
+  }
+  const entitled = j.mode === 'air' ? ent.airMax! : j.trainType === 'premium' ? ent.premiumTrainMax : ent.trainMax
+  const higher = isAbove(j, entitled)
+  return { askAirPermission: false, askEntitledFare: higher, entitledFareFor: higher ? 'higher' : null }
 }

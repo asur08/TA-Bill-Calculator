@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { fareLines } from './fares'
+import { fareLines, journeyInputs } from './fares'
 import { airJourney, journey, level5AirClaim, makeClaim, trainJourney } from './fixtures'
 import type { Claim, Journey } from './types'
 
@@ -177,5 +177,36 @@ describe('road journeys', () => {
     const bus = fareLines(claimOf(7, journey({ mode: 'road', travelClass: 'bus', farePaid: 90000, railConnected: true })))
     expect(bus.lines[0].allowed).toBe(0)
     expect(bus.warnings[0].code).toBe('ROAD_RAIL_CAP')
+  })
+})
+
+describe('journeyInputs: which extra questions the form should ask', () => {
+  test('Level 5 flying asks if it was allowed in advance, and for the entitled train fare unless allowed', () => {
+    expect(journeyInputs(airJourney({ airPermission: 'no' }), 5)).toEqual({ askAirPermission: true, askEntitledFare: true, entitledFareFor: 'l5air' })
+    expect(journeyInputs(airJourney({ airPermission: 'yes' }), 5)).toEqual({ askAirPermission: true, askEntitledFare: false, entitledFareFor: null })
+    expect(journeyInputs(airJourney(), 5).askAirPermission).toBe(true)
+  })
+
+  test('Level 7 flying economy asks nothing extra', () => {
+    expect(journeyInputs(airJourney(), 7)).toEqual({ askAirPermission: false, askEntitledFare: false, entitledFareFor: null })
+  })
+
+  test('travelling above the entitled class asks for the entitled-class fare', () => {
+    expect(journeyInputs(trainJourney({ travelClass: '1AC' }), 7)).toEqual({ askAirPermission: false, askEntitledFare: true, entitledFareFor: 'higher' })
+    expect(journeyInputs(airJourney({ travelClass: 'business' }), 12).entitledFareFor).toBe('higher')
+    expect(journeyInputs(trainJourney({ travelClass: '2AC' }), 7).askEntitledFare).toBe(false)
+    expect(journeyInputs(trainJourney({ travelClass: 'CC', trainType: 'premium' }), 7).askEntitledFare).toBe(false)
+    expect(journeyInputs(trainJourney({ travelClass: 'EC', trainType: 'premium' }), 7).askEntitledFare).toBe(true)
+  })
+
+  test('a bus between rail-connected places asks for the entitled train fare', () => {
+    const bus = journey({ mode: 'road', travelClass: 'bus', railConnected: true })
+    expect(journeyInputs(bus, 7)).toEqual({ askAirPermission: false, askEntitledFare: true, entitledFareFor: 'rail' })
+    expect(journeyInputs({ ...bus, railConnected: false }, 7).askEntitledFare).toBe(false)
+    expect(journeyInputs(journey({ mode: 'road', travelClass: 'ownCar', railConnected: true }), 7).askEntitledFare).toBe(false)
+  })
+
+  test('a journey with no date yet does not throw', () => {
+    expect(() => journeyInputs(trainJourney({ departure: '' }), 7)).not.toThrow()
   })
 })

@@ -124,6 +124,11 @@ const printedShape = obj({
   lines: arr(obj({ id: str, allowed: num })),
 })
 
+/** Is this value shaped like a claim? (Used for the saved draft; decodeBill uses the same check.) */
+export function isClaim(v: unknown): v is Claim {
+  return claimShape(v)
+}
+
 export function decodeBill(text: string): DecodeResult {
   const t = text.trim()
   const future = /^TAB(\d+):/.exec(t)

@@ -1,0 +1,146 @@
+import {
+  AIR_CLASSES, CLASS_NAMES, journeyInputs, ROAD_KINDS, TRAIN_CLASSES,
+  type Claim, type Journey, type Mode,
+} from '../../rules'
+import { newRowId } from '../claimFactory'
+import { CheckField, MoneyField, NumberField, SelectField, TextField } from '../fields'
+
+interface Props {
+  claim: Claim
+  set: (patch: Partial<Claim>) => void
+  err: (path: string) => string | undefined
+}
+
+const MODES: { value: Mode; label: string }[] = [
+  { value: 'air', label: 'Air' },
+  { value: 'train', label: 'Train' },
+  { value: 'road', label: 'Road' },
+]
+const DEFAULT_CLASS: Record<Mode, Journey['travelClass']> = { air: 'economy', train: '2AC', road: 'ownCar' }
+
+function classOptions(j: Journey): { value: string; label: string }[] {
+  const list: string[] =
+    j.mode === 'air' ? AIR_CLASSES
+    : j.mode === 'train' ? TRAIN_CLASSES.filter((c) => c !== 'EC' || j.trainType === 'premium')
+    : ROAD_KINDS
+  return list.map((c) => ({ value: c, label: CLASS_NAMES[c] ?? c }))
+}
+
+const ENTITLED_FARE: Record<'higher' | 'l5air' | 'rail', string> = {
+  higher: 'Fare of the entitled class (Rs)',
+  l5air: 'Fare of the entitled train class: First Class, AC-III or Chair Car (Rs)',
+  rail: 'Train fare of the entitled class (Rs)',
+}
+
+export function JourneyRows({ claim, set, err }: Props) {
+  const level = claim.officer.payLevel
+  const replace = (i: number, j: Journey) => set({ journeys: claim.journeys.map((x, k) => (k === i ? j : x)) })
+
+  const add = () => {
+    const last = claim.journeys[claim.journeys.length - 1]
+    const j: Journey = {
+      id: newRowId('j'), from: last ? last.to : claim.officer.headquarters, to: '', mode: 'train', travelClass: DEFAULT_CLASS.train,
+      trainType: 'regular', departure: '', arrival: '', farePaid: 0, ticketNo: '',
+    }
+    set({ journeys: [...claim.journeys, j] })
+  }
+
+  return (
+    <section aria-labelledby="journeys-h">
+      <h3 id="journeys-h">Journeys</h3>
+      {err('journeys') && <p role="alert" className="error">{err('journeys')}</p>}
+      {claim.journeys.map((j, i) => {
+        const at = (f: string) => `journeys.${i}.${f}`
+        const up = (patch: Partial<Journey>) => replace(i, { ...j, ...patch })
+        const need = journeyInputs(j, level)
+        const mileageKind = j.mode === 'road' && ['ownCar', 'taxi', 'auto', 'ownTwoWheeler'].includes(j.travelClass)
+        const busKind = j.mode === 'road' && (j.travelClass === 'bus' || j.travelClass === 'acBus')
+
+        const changeMode = (mode: Mode) => {
+          const { bookingAgent: _a, boardingPassAttached: _b, entitledClassFare: _c, airPermission: _d, km: _e, notifiedRatePerKm: _f, trainType: _g, railConnected: _h, ...rest } = j
+          replace(i, { ...rest, mode, travelClass: DEFAULT_CLASS[mode], ...(mode === 'train' ? { trainType: 'regular' as const } : {}) })
+        }
+        const togglePremium = (premium: boolean) =>
+          up({ trainType: premium ? 'premium' : 'regular', ...(!premium && j.travelClass === 'EC' ? { travelClass: DEFAULT_CLASS.train } : {}) })
+
+        return (
+          <fieldset key={j.id} className="card">
+            <legend>Journey {i + 1}</legend>
+            <div className="grid">
+              <TextField label="From" value={j.from} onChange={(v) => up({ from: v })} error={err(at('from'))} />
+              <TextField label="To" value={j.to} onChange={(v) => up({ to: v })} error={err(at('to'))} />
+              <SelectField label="Mode of travel" value={j.mode} onChange={(v) => changeMode(v as Mode)} options={MODES} />
+              <SelectField
+                label={j.mode === 'road' ? 'Kind of road travel' : 'Class travelled'}
+                value={j.travelClass}
+                onChange={(v) => up({ travelClass: v as Journey['travelClass'] })}
+                options={classOptions(j)}
+                error={err(at('travelClass'))}
+              />
+            </div>
+            {j.mode === 'train' && (
+              <CheckField label="Premium train (Shatabdi, Rajdhani, Duronto, Premium, Suvidha)" checked={j.trainType === 'premium'} onChange={togglePremium} />
+            )}
+            <div className="grid">
+              <TextField label="Scheduled departure" type="datetime-local" value={j.departure} onChange={(v) => up({ departure: v })} error={err(at('departure'))} />
+              <TextField label="Scheduled arrival" type="datetime-local" value={j.arrival} onChange={(v) => up({ arrival: v })} error={err(at('arrival'))} />
+              <MoneyField
+                label="Fare paid (Rs)"
+                value={j.farePaid}
+                onChange={(v) => up({ farePaid: v })}
+                error={err(at('farePaid'))}
+                hint={mileageKind ? 'Not needed for own car, auto or two-wheeler: these are paid by km.' : undefined}
+              />
+              <TextField label="Ticket or PNR number" value={j.ticketNo} onChange={(v) => up({ ticketNo: v })} />
+            </div>
+
+            {j.mode === 'air' && (
+              <div className="grid">
+                <TextField label="Booked through (agent)" hint="Balmer Lawrie, Ashok Travels or IRCTC" value={j.bookingAgent ?? ''} onChange={(v) => up({ bookingAgent: v })} />
+                <CheckField label="Boarding pass attached" checked={!!j.boardingPassAttached} onChange={(v) => up({ boardingPassAttached: v })} />
+              </div>
+            )}
+
+            {need.askAirPermission && (
+              <SelectField
+                label="Was the flight allowed in advance by the competent authority?"
+                value={j.airPermission ?? ''}
+                onChange={(v) => up({ airPermission: v === '' ? undefined : (v as 'yes' | 'no') })}
+                options={[{ value: '', label: 'Not answered' }, { value: 'yes', label: 'Yes' }, { value: 'no', label: 'No' }]}
+              />
+            )}
+
+            {mileageKind && (
+              <div className="grid">
+                <NumberField label="Km run" value={j.km} onChange={(v) => up({ km: v })} error={err(at('km'))} />
+                <MoneyField
+                  label="State-notified rate per km (Rs, if any)"
+                  hint="Leave blank to use the standard rate."
+                  value={j.notifiedRatePerKm ?? 0}
+                  onChange={(v) => up({ notifiedRatePerKm: v === 0 ? undefined : v })}
+                />
+              </div>
+            )}
+
+            {busKind && (
+              <CheckField label="Between places connected by rail" checked={!!j.railConnected} onChange={(v) => up({ railConnected: v })} />
+            )}
+
+            {need.askEntitledFare && need.entitledFareFor && (
+              <MoneyField
+                label={ENTITLED_FARE[need.entitledFareFor]}
+                hint="Attach a screenshot of this fare from the railway or booking website."
+                value={j.entitledClassFare ?? 0}
+                onChange={(v) => up({ entitledClassFare: v === 0 ? undefined : v })}
+                error={err(at('entitledClassFare'))}
+              />
+            )}
+
+            <button type="button" className="link-button" aria-label={`Remove journey ${i + 1}`} onClick={() => set({ journeys: claim.journeys.filter((_, k) => k !== i) })}>Remove</button>
+          </fieldset>
+        )
+      })}
+      <button type="button" onClick={add}>Add journey</button>
+    </section>
+  )
+}

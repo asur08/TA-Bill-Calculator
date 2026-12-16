@@ -3,7 +3,7 @@ export { calculateClaim, ENGINE_VERSION } from './calculate'
 export { validateClaim } from './validate'
 export { claimWarnings } from './warnings'
 export { documentChecklist } from './checklist'
-export { CLASS_NAMES } from './fares'
+export { CLASS_NAMES, journeyInputs } from './fares'
 export { tourSpan, type TourSpan } from './tour'
 export {
   rupeesToPaise, formatRupees, roundToRupee,
