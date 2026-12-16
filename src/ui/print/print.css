@@ -11,7 +11,7 @@
   .printable-bill h1 { font-size: 15pt; margin: 0; }
   .printable-bill h2 { font-size: 11pt; margin: 10pt 0 4pt; border-bottom: 0.75pt solid #000; padding-bottom: 1pt; break-after: avoid; }
   .printable-bill .sub { margin: 0 0 6pt; color: #333; }
-  .printable-bill table { width: 100%; border-collapse: collapse; }
+  .printable-bill table { width: calc(100% - 2pt); border-collapse: collapse; }
   .printable-bill th, .printable-bill td { border: 0.5pt solid #555; padding: 2pt 4pt; vertical-align: top; text-align: left; }
   .printable-bill th { background: #eee; }
   .printable-bill .num { text-align: right; white-space: nowrap; }
@@ -28,10 +28,62 @@
   .printable-bill .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16pt; margin-top: 26pt; break-inside: avoid; }
   .printable-bill .sign-line { display: block; border-bottom: 0.75pt solid #000; height: 22pt; }
   .printable-bill .signatures p { margin: 2pt 0 0; font-size: 8.5pt; }
-  .printable-bill footer { display: flex; gap: 10pt; align-items: flex-start; margin-top: 12pt; break-inside: avoid; }
   .printable-bill .qr-box { flex: none; width: 62mm; }
   .printable-bill .qr { width: 62mm; height: 62mm; display: block; }
   .printable-bill .qr-missing { border: 0.75pt dashed #000; padding: 4pt; font-size: 9pt; }
+  .printable-bill .qr-row { display: flex; gap: 10pt; align-items: flex-start; margin-top: 10pt; break-inside: avoid; }
+  .printable-bill .foot-text p { margin: 0 0 4pt; font-size: 8.5pt; }
   .printable-bill .note { font-size: 8pt; margin: 0 0 4pt; }
   .printable-bill .versions { font-size: 8pt; color: #333; margin: 0; }
+
+  /* ---- The office form: TA Bill for Tour ---- */
+  .printable-bill { font-family: "Times New Roman", "Nirmala UI", "Mangal", "Noto Serif Devanagari", "FreeSerif", serif; font-size: 10pt; }
+  .ta-form .ta-page { break-after: page; }
+  .ta-form p { margin: 2pt 0; }
+  .ta-form .centre { text-align: center; }
+  .ta-form .right { text-align: right; }
+  .ta-form .bold { font-weight: 700; }
+  .ta-form .small { font-size: 8.5pt; }
+  .ta-form [lang="hi"] { font-size: 0.92em; }
+  .ta-form .sub-bill { font-weight: 700; margin-bottom: 6pt; }
+  .ta-form .form-title { font-size: 15pt; text-align: center; font-weight: 400; margin: 2pt 0; }
+  .ta-form .form-title [lang="hi"] { font-weight: 700; }
+  .ta-form h2.part { font-size: 10.5pt; border: none; margin: 4pt 0 0; padding: 0; }
+  .ta-form .page-no { text-align: center; margin: 0 0 6pt; }
+  .ta-form .item { display: grid; grid-template-columns: 2.2em 15em 1fr; gap: 0 6pt; margin: 3pt 0; }
+  .ta-form .item .item-label { grid-column: 2; }
+  .ta-form .item .item-value { grid-column: 3; font-weight: 600; }
+  .ta-form .item:has(.item-value:empty) { grid-template-columns: 2.2em 1fr; }
+  .ta-form .item:has(.item-value:empty) .item-value { display: none; }
+  .ta-form .sub-item { display: grid; grid-template-columns: 2.2em 2.2em 1fr 14em; gap: 0 6pt; margin: 2pt 0; }
+  .ta-form .sub-item .item-n { grid-column: 2; }
+  .ta-form .sub-item .item-value { font-weight: 600; }
+  .ta-form .mode-head { font-weight: 700; margin: 4pt 0 0 2.2em; }
+  .ta-form .fill { display: inline-block; min-width: 9em; border-bottom: 0.6pt dotted #000; height: 0.9em; }
+  .ta-form .grid-table { margin: 4pt 0 6pt; font-size: 9pt; }
+  .ta-form .grid-table th { background: none; font-weight: 400; text-align: center; vertical-align: top; font-size: 8.5pt; }
+  .ta-form .grid-table td { height: 16pt; }
+  .ta-form .journeys-table td { height: 26pt; }
+  .ta-form .col-numbers th, .ta-form .col-units th { padding: 0 2pt; }
+  .ta-form .certify { margin-top: 10pt; }
+  .ta-form .sign-right { display: flex; justify-content: flex-end; margin-top: 22pt; }
+  .ta-form .signature { width: 15em; break-inside: avoid; }
+  .ta-form .signature p { margin: 2pt 0 0; font-size: 9pt; text-align: center; }
+  .ta-form .sign-line { display: block; border-bottom: 0.75pt solid #000; height: 26pt; }
+  .ta-form .part-b-lines { margin: 6pt 0; }
+  .ta-form .pb-row { display: grid; grid-template-columns: 2.4em 1fr 9em; gap: 0 6pt; margin: 3pt 0; align-items: end; }
+  .ta-form .pb-row .amount { text-align: right; border-bottom: 0.6pt dotted #000; }
+  .ta-form .pb-indent { margin-left: 2.4em; }
+  .ta-form .pb-total .amount { font-weight: 700; border-top: 0.75pt solid #000; }
+  .ta-form .words { font-style: italic; }
+  .ta-form .signatures-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16pt; margin-top: 24pt; }
+  .ta-form .signatures-3 .signature, .ta-form .signatures-1 .signature { width: auto; }
+  .ta-form .signatures-1 { width: 40%; margin: 20pt auto 0; }
+  .ta-form .qr-foot { margin-top: 12pt; }
+  .ta-form .certificates { padding-left: 1.6em; margin: 4pt 0; }
+  .ta-form .certificates li { margin: 3pt 0; text-align: justify; break-inside: avoid; }
+  .ta-form .name-sign { display: flex; justify-content: space-between; align-items: flex-end; margin: 10pt 0; break-inside: avoid; }
+  .ta-form .from-to p { margin: 4pt 0 4pt 4em; }
+  .printable-bill .annexure h2 { margin-top: 0; }
+  .printable-bill .annexure h3 { font-size: 10pt; margin: 8pt 0 3pt; }
 }

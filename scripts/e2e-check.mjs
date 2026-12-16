@@ -5,7 +5,7 @@
  *  - no request ever leaves the app's own address; no console errors; the security policy is in the page
  *  - spec test 1 is filled in through the real form and gives Rs 5,118.75 / Rs 5,119.00
  *  - every screen fits a 360 px wide phone with no sideways scrolling (screenshots in artifacts/)
- *  - the bill prints on A4 in 1 or 2 pages (artifacts/bill-test1.pdf)
+ *  - the bill prints on A4 as the office form (5 pages) plus the annexure (artifacts/bill-test1.pdf)
  *  - the printed QR code, photographed, is read by the checker; the bill is passed, kept after a reload, and exported to Excel
  */
 import { spawn } from 'node:child_process'
@@ -123,7 +123,7 @@ async function main() {
     await page.pdf({ path: `${ART}/bill-test1.pdf`, format: 'A4', printBackground: true })
     const pdf = readFileSync(`${ART}/bill-test1.pdf`, 'latin1')
     const pages = (pdf.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length
-    check('the bill prints on A4 in 1 or 2 pages', pages >= 1 && pages <= 2, `${pages} page(s), artifacts/bill-test1.pdf`)
+    check('the bill prints on A4: the 5-page office form plus a 1- or 2-page annexure', pages >= 6 && pages <= 7, `${pages} page(s), artifacts/bill-test1.pdf`)
     await page.screenshot({ path: `${ART}/print-preview.png`, fullPage: true })
     await page.emulateMedia({ media: 'screen' })
 

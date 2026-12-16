@@ -587,3 +587,26 @@ expect(decodeBill('TAB1:' + LZString.compressToBase64(JSON.stringify({ v: 2 })))
 - `npm run check:e2e` passes: no request leaves the page's own origin, no sideways scroll at 360 px, A4 PDF produced.
 - A grep shows rate figures only in `src/rules/rates.ts`.
 - Not built (by design): transfer, training, LTC, PFMS output, hosting, sea/steamer travel, allowance for journeys on foot, international travel.
+
+## Additions after Stage 1 (office form and two rules)
+
+Asked of the office and answered: flights count from the **reporting time** (not take-off); the "count from the
+station" rule applies to **flights only**, not trains or buses; for local journeys **only food is halved**, following
+the DoE letter of 12.09.2018; Part B of the form is **filled in** with the worked-out figures.
+
+Decisions I made where neither the rules nor the office answer settles it:
+
+1. Road legs before the first flight of a stay away (and after the last flight) are taken to be the ride to or from the
+   airport and are not counted as time away. Cost if wrong: an officer who *drives to another city* to catch a flight
+   loses the driving hours from the food slab; the checker can see it in the annexure.
+2. The officer enters the arrival time to count (scheduled landing, or actual if more than 15 minutes late); the app
+   does not keep both times. Cost if wrong: one more box per flight.
+3. "Local journey" is one tick for the whole claim, with one distance. A bill that mixes a local journey and an
+   out-station tour should be two claims. Within 8 km: no food, hotel or local taxi; own vehicle gets no mileage; a hired
+   taxi or auto is paid its fare (SR 46 note 11(b)). Exactly 8 km counts as within 8 km ("beyond 8 km" is needed).
+4. A reporting time more than 12 hours before take-off is refused as a typing mistake.
+5. Items on the form the app cannot know are printed as dotted lines; item 8(c) shows the tour dates when free meals
+   and stay were ticked, otherwise "Nil". The annexure (how each amount was worked out, warnings, documents) is printed
+   after the form.
+6. Rule sources for these are marked "note numbers TO CONFIRM": they were read from FR-SR Part II teaching notes and a
+   reproduction of the DoE letter, not from the office's own copy.

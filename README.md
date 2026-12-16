@@ -11,8 +11,10 @@ browser's own storage (IndexedDB) on that computer.
 
 1. **Officer form → Result → Print.** The officer fills in the journeys, hotel stays, local taxi and other items. Every
    line of the result shows the amount claimed, the amount allowed and the reason, naming the rule it applies (with the
-   OM paragraph). Warnings and a list of documents to attach come with it. The printout carries a QR code with the whole
-   claim. If the claim is too big for one QR code, download the `.tabill` file and submit it with the printed bill.
+   OM paragraph). Warnings and a list of documents to attach come with it. The printout is the office's own form,
+   "दौरे के लिए यात्रा भत्ता बिल / Travelling Allowance Bill for Tour", in Hindi and English: Part A (items 1 to 12),
+   Part B filled in with the worked-out figures, and the certificates page. After it comes an annexure showing how each
+   amount was worked out. Part B carries a QR code with the whole claim. If the claim is too big for one QR code, download the `.tabill` file and submit it with the printed bill.
 2. **Checker** (accounts section). Scan the QR code with the camera or a photo, or open the `.tabill` file. The bill is
    worked out again and compared with the printed figures. Flagged items (see below) get a decision here. **Pass bill**
    saves it in the register.
@@ -21,6 +23,17 @@ browser's own storage (IndexedDB) on that computer.
 
 Food is paid for each calendar day the officer is away from headquarters. A stay away ends when a journey arrives back at
 headquarters, so if one claim holds two separate tours, the days at home between them get no food.
+
+**Flights** (SR 71 note 1): time away starts at the *reporting time* printed on the ticket, not at take-off, and ends at
+the scheduled landing (the actual landing if the flight was more than 15 minutes late — the officer enters that time).
+The ride to the airport before the flight and home after it are not counted as time away (their fares are still paid).
+Trains and buses are unchanged: time away counts from the first departure entered.
+
+**Local journeys** (SR 71 note 3; DoE letter No. 904302/2018-E.IV dt 12.09.2018): when the duty place is inside the
+city or town limits of the office (for example, office at Kaloor and duty at Aluva), the officer ticks "Local journey"
+and enters the distance from the office. Beyond 8 km: food at half the tour rate (15%, 35% or 50%), no hotel, local
+taxi as usual, and own-vehicle km paid up to the office-to-duty-place distance (SR 46 note 11). Within 8 km: no daily
+allowance, no mileage for an own vehicle; a hired taxi or auto is paid the fare.
 
 Flagged items need a decision and count at the *lower* figure until decided (the bill is marked "Provisional"):
 a Level 5 or below officer who flew without prior permission (air fare or entitled train fare), and an air ticket not
@@ -50,7 +63,7 @@ cameras on plain `http://` pages. "Scan from a photo" and "Open a .tabill file" 
 
 Starts the built site, drives it in Chromium through Playwright and checks: no request leaves the app, no console
 errors, the security policy is in the page, spec test 1 typed through the real form gives Rs 5,118.75 / Rs 5,119.00,
-every screen fits a 360 px phone, the bill prints on A4 in 1–2 pages, the printed QR code is read back by the checker,
+every screen fits a 360 px phone, the bill prints on A4 as the 5-page office form plus an annexure, the printed QR code is read back by the checker,
 and passing, keeping and exporting a bill works. Pictures and the PDF go to `artifacts/`. Playwright is not a project
 dependency; if it is not found, set `PLAYWRIGHT_PATH` to its folder.
 
@@ -85,12 +98,14 @@ without touching code, and each bill records the settings it was worked out with
 Other choices made where the brief and OM were silent are listed in the plan, under "Decisions I made where the spec is
 silent" (`docs/superpowers/plans/2026-12-16-ta-bill-calculator-stage1.md`).
 
-## Replacing the printed bill with the office's official form
+## The printed form
 
 The whole printout is one component, [`src/ui/print/PrintableBill.tsx`](src/ui/print/PrintableBill.tsx) (and its
-`print.css`). It takes plain props — `claim`, `result`, `qrText` (or `null` when the claim is too big for a QR code) and
-`fileName` — and nothing else depends on how it looks. Replace it with the official layout and keep those props; show the
-QR code with `<QrBlock text={qrText} />`.
+`print.css`). The office form itself is [`TaBillForm.tsx`](src/ui/print/TaBillForm.tsx); every figure on it comes from
+[`taForm.ts`](src/ui/print/taForm.ts), which turns a claim and its result into the form's items. Items the app cannot
+know (exchange voucher, mail or express train, return tickets, R.H./C.L., the expenditure head, voucher numbers) are
+left as dotted lines to fill in by hand. Hindi text uses the computer's own Devanagari font (Nirmala UI or Mangal on
+Windows, Noto on phones).
 
 ## How it is built
 

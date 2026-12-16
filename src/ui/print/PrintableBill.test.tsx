@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { PrintableBill } from './PrintableBill'
 import { calculateClaim, DEFAULT_SETTINGS, ENGINE_VERSION, RATES_VERSION, type Claim } from '../../rules'
@@ -34,17 +34,17 @@ describe('PrintableBill', () => {
 
   test('shows the officer, the claim ID and the versions used', () => {
     bill(test1Claim())
-    expect(screen.getByText('Test Officer')).toBeInTheDocument()
-    expect(screen.getByText('TA-TEST-0001')).toBeInTheDocument()
-    expect(screen.getByText(new RegExp(`Calculation ${ENGINE_VERSION.replace(/\./g, '\\.')}`))).toBeInTheDocument()
-    expect(screen.getByText(new RegExp(RATES_VERSION))).toBeInTheDocument()
+    expect(screen.getAllByText(/Test Officer/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(/TA-TEST-0001/).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(new RegExp(`Calculation ${ENGINE_VERSION.replace(/\./g, '\\.')}`)).length).toBeGreaterThan(0)
+    expect(screen.getAllByText(new RegExp(RATES_VERSION)).length).toBeGreaterThan(0)
   })
 
   test('lists the journeys and every line with its reason and rule', () => {
     bill(test1Claim())
     expect(screen.getAllByText(/Kochi to Bengaluru/).length).toBeGreaterThan(0)
-    expect(screen.getByText('Rs 5,118.75')).toBeInTheDocument()
-    expect(screen.getByText('Rs 5,119.00')).toBeInTheDocument()
+    expect(screen.getAllByText('Rs 5,118.75').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('Rs 5,119.00').length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Food slab — DoE OM 19030\/1\/2017-E\.IV dt 13\.07\.2017, para 2 E\(iv\), E\(v\)/).length).toBe(3)
   })
 
@@ -52,14 +52,75 @@ describe('PrintableBill', () => {
     bill(level5AirClaim())
     expect(screen.getAllByText(/Rs 6,000\.00/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/Rs 2,500\.00/).length).toBeGreaterThan(0)
-    expect(screen.getByText(/Provisional — 1 decision pending/)).toBeInTheDocument()
+    expect(screen.getAllByText(/Provisional — 1 decision pending/).length).toBe(2)
   })
 
-  test('has places to sign and the documents to attach', () => {
+  test('has the documents to attach in the annexure', () => {
     bill(test1Claim())
-    for (const who of ['Signature of the officer', 'Checked by', 'Sanctioning authority']) {
-      expect(screen.getByText(who)).toBeInTheDocument()
-    }
     expect(screen.getByText(/Hotel self-certificate/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /How the amounts were worked out/ })).toBeInTheDocument()
+  })
+})
+
+describe('the office form: TA Bill for Tour', () => {
+  test('title in Hindi and English, Part A and Part B', () => {
+    bill(test1Claim())
+    expect(screen.getByRole('heading', { level: 1, name: /दौरे के लिए यात्रा भत्ता बिल\s*Travelling Allowance Bill for Tour/ })).toBeInTheDocument()
+    expect(screen.getByText(/To be filled up by the Government Servant/)).toBeInTheDocument()
+    expect(screen.getByText(/To be filled in the Bill Section/)).toBeInTheDocument()
+  })
+
+  test('items 1 to 4: name, designation, pay, headquarters', () => {
+    bill(test1Claim())
+    const partA = screen.getByRole('region', { name: /PART-A/ })
+    expect(within(partA).getByText('Test Officer')).toBeInTheDocument()
+    expect(within(partA).getByText('Superintendent')).toBeInTheDocument()
+    expect(within(partA).getByText('Rs 56,100.00 (Level 7)')).toBeInTheDocument()
+    expect(within(partA).getAllByText('Kochi').length).toBeGreaterThan(0)
+  })
+
+  test('item 5: each journey with times, halt and purpose', () => {
+    const c = test1Claim()
+    c.other.purpose = 'Audit of the Bengaluru unit'
+    bill(c)
+    const table = screen.getByRole('table', { name: /Detail and purpose of journey/ })
+    const rows = within(table).getAllByRole('row').filter((r) => within(r).queryByText('18.01.2026 14:00'))
+    expect(rows).toHaveLength(1)
+    expect(within(rows[0]).getByText('Audit of the Bengaluru unit')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('14')).toBeInTheDocument()
+    expect(within(table).getByText('Return to headquarters')).toBeInTheDocument()
+  })
+
+  test('items 9, 10 and 12: hotel, higher class, advance', () => {
+    bill(test1Claim())
+    expect(within(screen.getByRole('table', { name: /PERIOD OF STAY/ })).getByText('Hotel Test, Bengaluru')).toBeInTheDocument()
+    bill(level5AirClaim())
+    expect(within(screen.getAllByRole('table', { name: /higher class/ })[1]).getByText('Not entitled to air travel (train: First Class)')).toBeInTheDocument()
+  })
+
+  test('Part B: fares, DA days at each rate, actual expenses, gross, net and net in words', () => {
+    bill(test1Claim())
+    const partB = screen.getByRole('region', { name: /PART B/ })
+    expect(within(partB).getByText('1 day @ Rs 1,000.00 per day')).toBeInTheDocument()
+    expect(within(partB).getByText('2 days @ Rs 700.00 per day')).toBeInTheDocument()
+    expect(within(partB).getByText('Rs 2,718.75')).toBeInTheDocument()
+    expect(within(partB).getAllByText('Rs 5,119.00').length).toBeGreaterThanOrEqual(2)
+    expect(within(partB).getByText('Rupees Five Thousand One Hundred Nineteen only')).toBeInTheDocument()
+    expect(within(partB).getByText(/Rs 5,118.75 rounded to the rupee/)).toBeInTheDocument()
+    expect(within(partB).getByAltText('Claim QR code')).toBeInTheDocument()
+  })
+
+  test('Part B is marked provisional while a decision is pending', () => {
+    bill(level5AirClaim())
+    expect(within(screen.getByRole('region', { name: /PART B/ })).getByText(/Provisional/)).toBeInTheDocument()
+  })
+
+  test('certificates page and the signatures', () => {
+    bill(test1Claim())
+    expect(screen.getByText(/I was not on casual leave on any day/)).toBeInTheDocument()
+    expect(screen.getByText(/Stayed which provided boarding \/lodging at the scheduled tariff/)).toBeInTheDocument()
+    for (const who of [/Signature of the Govt\. Servant/, /Bill Clerk/, /Drawing and Disbursing Officer/, /Signature of the Controlling Officer/]) {
+      expect(screen.getAllByText(who).length).toBeGreaterThan(0)
+    }
   })
 })
