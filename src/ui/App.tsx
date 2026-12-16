@@ -3,6 +3,7 @@ import { openRegister } from '../register/register'
 import { calculateClaim, validateClaim } from '../rules'
 import { CheckerScreen } from './checker/CheckerScreen'
 import { OfficerForm } from './officer/OfficerForm'
+import { PfmsScreen } from './pfms/PfmsScreen'
 import { RegisterScreen } from './register/RegisterScreen'
 import { ResultScreen } from './result/ResultScreen'
 import { useDraft } from './useDraft'
@@ -13,6 +14,7 @@ import './app.css'
 
 const MENU: { route: Route; label: string }[] = [
   { route: 'officer', label: 'Officer form' },
+  { route: 'pfms', label: 'PFMS sheet' },
   { route: 'checker', label: 'Checker' },
   { route: 'register', label: 'Register' },
   { route: 'settings', label: 'Settings' },
@@ -68,6 +70,7 @@ export default function App() {
           </section>
         )}
         {route === 'result' && <ResultScreen claim={claim} settings={settings} />}
+        {route === 'pfms' && <PfmsScreen claim={claim} settings={settings} />}
         {/* Kept on the page (hidden) so a bill being checked is not lost when another screen is opened. */}
         <div hidden={route !== 'checker'}>
           <CheckerScreen settings={settings} register={register} active={route === 'checker'} />

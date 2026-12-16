@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
 import App from './App'
@@ -13,6 +13,16 @@ describe('navigation', () => {
     render(<App />)
     expect(screen.getByRole('heading', { level: 1, name: 'TA Bill Calculator' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Officer form' })).toBeInTheDocument()
+  })
+
+  test('the menu has a PFMS sheet screen between the form and the checker', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    const names = within(screen.getByRole('navigation', { name: 'Screens' })).getAllByRole('link').map((a) => a.textContent)
+    expect(names).toEqual(['Officer form', 'PFMS sheet', 'Checker', 'Register', 'Settings'])
+    await user.click(screen.getByRole('link', { name: 'PFMS sheet' }))
+    expect(window.location.hash).toBe('#/pfms')
+    expect(screen.getByRole('heading', { level: 2, name: 'PFMS entry sheet' })).toBeInTheDocument()
   })
 
   test('the menu moves between the four screens', async () => {

@@ -127,7 +127,7 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
       to: j.to,
       mode: `${MODE_NAMES[j.mode]}, ${nameOf(j.travelClass)}`,
       fare: j.farePaid > 0 ? splitRupees(j.farePaid) : null,
-      km: j.mode === 'road' && j.km !== undefined ? String(j.km) : '',
+      km: j.mode === 'road' && MILEAGE_KINDS.includes(j.travelClass) && j.km !== undefined ? String(j.km) : '',
       halt: gap > 0 ? { days: Math.floor(gap / 1440), hours: Math.floor((gap % 1440) / 60) } : null,
       purpose: home ? 'Return to headquarters' : (claim.other.purpose ?? ''),
     }

@@ -126,6 +126,11 @@ describe('print and download', () => {
     expect(screen.getByText(/still shows a date and web address.*untick "Headers and footers".*"Margins" to "Default"/)).toBeInTheDocument()
   })
 
+  test('a link to the PFMS entry sheet sits with the buttons', () => {
+    view(test1Claim())
+    expect(screen.getByRole('link', { name: 'PFMS entry sheet' })).toHaveAttribute('href', '#/pfms')
+  })
+
   test('Print uses the same name, in case the officer saves the PDF from there', async () => {
     let titleWhilePrinting = ''
     vi.spyOn(window, 'print').mockImplementation(() => { titleWhilePrinting = document.title })

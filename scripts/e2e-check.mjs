@@ -87,7 +87,7 @@ async function main() {
   const server = await startPreview()
   const browser = await chromium.launch()
   try {
-    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, acceptDownloads: true })
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] })
     const page = await context.newPage()
 
     const outside = []
@@ -117,6 +117,17 @@ async function main() {
     const w2 = await sideways(page)
     await page.screenshot({ path: `${ART}/result-360.png`, fullPage: true })
     check('result screen fits a 360 px phone', w2 <= 360, `scrollWidth ${w2}`)
+
+    // PFMS entry sheet: fits a phone, and Copy puts the value on the clipboard
+    await page.getByRole('link', { name: 'PFMS entry sheet' }).click()
+    await page.getByRole('heading', { level: 2, name: 'PFMS entry sheet' }).waitFor()
+    await page.getByRole('button', { name: /Copy Journey 1: Kochi to Bengaluru, Departure date/ }).click()
+    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    const wp = await sideways(page)
+    await page.screenshot({ path: `${ART}/pfms-360.png`, fullPage: true })
+    check('PFMS entry sheet fits a 360 px phone and Copy puts the value on the clipboard', wp <= 360 && copied === '18/01/2026', `scrollWidth ${wp}, copied "${copied}"`)
+    await page.getByRole('link', { name: 'Back to the bill' }).first().click()
+    await page.getByRole('heading', { level: 2, name: 'Result' }).waitFor()
 
     // Printing on A4
     await page.emulateMedia({ media: 'print' })

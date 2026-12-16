@@ -140,6 +140,16 @@ export function JourneyRows({ claim, set, err }: Props) {
               />
             )}
 
+            {!mileageKind && (
+              <NumberField
+                label="Distance (km)"
+                hint="PFMS asks for the distance of each journey. It is not used to work out the bill."
+                value={j.km}
+                onChange={(v) => up({ km: v })}
+                error={err(at('km'))}
+              />
+            )}
+
             {mileageKind && (
               <div className="grid">
                 <NumberField label="Km run" value={j.km} onChange={(v) => up({ km: v })} error={err(at('km'))} />

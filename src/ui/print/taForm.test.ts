@@ -33,6 +33,15 @@ describe('Part A, item 5: one row per journey', () => {
     expect(rows[1]).toMatchObject({ to: 'Kochi', halt: null, purpose: 'Return to headquarters' })
   })
 
+  test('column 7 (road mileage) shows km only for journeys paid by the km, not the PFMS distance of a train or bus', () => {
+    const c = makeClaim({ journeys: [
+      journey({ id: 't', km: 350 }),
+      journey({ id: 'b', mode: 'road', travelClass: 'bus', km: 40, farePaid: 5000, departure: '2026-02-03T09:00', arrival: '2026-02-03T12:00' }),
+      journey({ id: 'c', mode: 'road', travelClass: 'ownCar', km: 120, departure: '2026-02-04T09:00', arrival: '2026-02-04T12:00' }),
+    ] })
+    expect(form(c).rows.map((r) => r.km)).toEqual(['', '', '120'])
+  })
+
   test('a flight shows its reporting time; fare in rupees and paise; road km', () => {
     const c = makeClaim({ journeys: [
       airJourney({ departure: '2026-02-02T09:00', arrival: '2026-02-02T12:00', reportingTime: '2026-02-02T07:00', farePaid: 523450 }),

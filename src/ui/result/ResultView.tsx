@@ -83,6 +83,7 @@ export function ResultView({ claim, result, showActions = true }: { claim: Claim
             <button type="button" className="primary" onClick={() => printBill(claim)}>Print</button>
             <button type="button" onClick={() => printBill(claim)}>Download PDF</button>
             <button type="button" onClick={() => downloadText(exp.fileName, exp.text)}>Download .tabill</button>
+            <a className="button-link" href="#/pfms">PFMS entry sheet</a>
             <a className="button-link" href="#/officer">Back to the form</a>
           </div>
         </>

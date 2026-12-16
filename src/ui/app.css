@@ -94,3 +94,18 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 textarea { width: 100%; font: inherit; padding: 0.5rem 0.6rem; border: 1px solid var(--line); border-radius: 0.4rem; }
 .field input[type='number'] { max-width: 8rem; }
 .note { display: block; color: #7a4b00; font-weight: 600; }
+
+/* PFMS entry sheet */
+.pfms h4 { margin: 1rem 0 0.25rem; }
+.pfms-block { background: var(--card); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.4rem 0.8rem; margin: 0 0 0.75rem; }
+.pfms-block h4 { margin: 0.3rem 0; }
+.pfms-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.1rem 0.75rem; align-items: center; padding: 0.35rem 0; border-top: 1px solid var(--line); }
+.pfms-item:first-of-type { border-top: 0; }
+.pfms-label { color: #3d4a5c; grid-column: 1 / -1; font-size: 0.9rem; }
+.pfms-value { font-weight: 600; overflow-wrap: anywhere; }
+.pfms-note { grid-column: 1 / -1; margin: 0; }
+.pfms-warning { margin: 0.3rem 0; }
+@media (min-width: 640px) {
+  .pfms-item { grid-template-columns: 15rem minmax(0, 1fr) auto; }
+  .pfms-label { grid-column: auto; }
+}

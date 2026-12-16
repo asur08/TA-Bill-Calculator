@@ -290,6 +290,24 @@ describe('journeys', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Journey 1: Enter the distance from the office to the duty place in km')
   })
 
+  test('every journey except an own-vehicle one has a Distance (km) box for PFMS; it does not change the bill', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    expect(screen.getByText(/PFMS asks for the distance/)).toBeInTheDocument()
+    await user.type(screen.getByLabelText('Distance (km)'), '350')
+    expect(latest.journeys[0].km).toBe(350)
+    await user.selectOptions(screen.getByLabelText('Mode of travel'), 'road')
+    await user.selectOptions(screen.getByLabelText('Kind of road travel'), 'bus')
+    expect(screen.getByLabelText('Distance (km)')).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Kind of road travel'), 'deptVehicle')
+    expect(screen.getByLabelText('Distance (km)')).toBeInTheDocument()
+    // an own vehicle keeps its one box, "Km run", which is also the PFMS distance
+    await user.selectOptions(screen.getByLabelText('Kind of road travel'), 'ownCar')
+    expect(screen.queryByLabelText('Distance (km)')).toBeNull()
+    expect(screen.getByLabelText('Km run')).toBeInTheDocument()
+  })
+
   test('road: a department vehicle needs no km, no rate and no fare, and says nothing is paid', async () => {
     const user = userEvent.setup()
     render(<Harness />)

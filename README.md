@@ -19,7 +19,13 @@ browser's own storage (IndexedDB) on that computer.
    The printout has no QR code and no browser header or footer: only the page number, at the bottom right (the page
    has no top or bottom margin, so the browser has no room for its date, title and web address). (Checked in Chrome's own print engine: the earlier 12 mm margins printed the date, title and web address; the current
    page setup prints none. A browser tab left open from before the change keeps the old page: reload it.) **Start new claim**
-   erases everything in the form, the officer's details too. **Download PDF** keeps a digital copy:
+   erases everything in the form, the officer's details too. The **PFMS sheet** screen lists every value for the PFMS e-Claim form (e-Claim, RPR-14 TA Bill, Tour), part by part in
+   PFMS's own words (modes Air, Rail, Bus, Others; classes AC-II and so on; dates dd/mm/yyyy), each with a **Copy** button,
+   so the officer pastes instead of re-working. It shows the amounts the calculator *allows*, the totals to compare with
+   PFMS, and the five PDF slots with file names built from the claim reference number (25 characters at most). Nothing
+   is sent to PFMS: PFMS needs a login and a signature, and offers no public upload or API for travel claims. The field
+   names come from a published guide and a Ministry circular, not from the PFMS screens, so they may differ a little.
+   **Download PDF** keeps a digital copy:
    it opens the print window with the file already named "TA Bill - <officer> - <first day of tour>"; choose "Save as
    PDF" as the printer (Chrome remembers it). Download the `.tabill` file and give it to the accounts section with the
    printed bill.
@@ -175,6 +181,6 @@ The claim data carries `schemaVersion` and `kind: 'tour'` so transfer, training 
 
 ## Not in Stage 1
 
-Transfer, training and LTC (Stage 4), PFMS e-bill output, hosting and deployment. Sea or steamer travel, the allowance
+Transfer, training and LTC (Stage 4), direct posting into PFMS (not possible without PFMS permission), hosting and deployment. Sea or steamer travel, the allowance
 for journeys on foot and international travel are not covered either. Earlier higher entitlements that the 2017 revision
 would lower (OM para 4) are not applied; the printout says so.

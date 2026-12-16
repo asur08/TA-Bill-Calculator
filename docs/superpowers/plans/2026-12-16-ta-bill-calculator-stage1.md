@@ -694,3 +694,23 @@ keyed on the claim ID so no typed text survives inside a box (for example the "O
     margin) prints none, on the real bill too. A guard test pins the page rule. A tab left open before the change keeps
     the old page, which is the most likely reason it was still seen. A tip on the result screen covers other browsers
     and print windows set to custom margins.
+
+## PFMS entry sheet (option 1)
+
+Asked by the office: cut the double entry into PFMS. Direct posting is not possible (login, signature, no public API),
+so the app gives a copy-and-paste sheet. Chosen by the office from three options; the browser helper and an official
+CGA link were left for later.
+
+22. Field names and order follow a 2026 guide and a Ministry circular (the PFMS screens are behind a login): claimant
+    details, claim details, journey details, date of absence, daily allowance, five PDF slots. They may differ a little.
+23. The sheet shows what the calculator *allows*, with what was paid beside it when different, so the officer claims the
+    admissible amount. Hotel days are nights stayed; the daily rate is the allowed room charge per night, excluding GST.
+24. PFMS's rail classes are 2S, Sleeper, AC-III, AC-II, AC-I: First Class, Chair Car and Executive Chair are not on that
+    list, so they are flagged ("ask your accounts section") instead of guessed. Own car and taxi are "Others" with the
+    kind written out; class "AC or Non-AC, as used".
+25. PFMS asks for a distance on every journey: the existing km field is now asked on every journey (as "Distance (km)"
+    where it is not the own-vehicle "Km run"). It does not change any amount; Part B's road-mileage column still shows
+    km only for journeys paid by the km.
+26. The claim reference number is typed on the sheet only to build PDF file names; it is not saved.
+27. The dates and times are shown dd/mm/yyyy and 24-hour; if PFMS's date boxes are pickers that cannot take pasted text,
+    the Copy button still helps with every other box.
