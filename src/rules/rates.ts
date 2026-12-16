@@ -1,0 +1,170 @@
+/**
+ * EVERY rate, limit, multiplier, class entitlement and agent list lives in this file, each with an
+ * effective date. Nothing else in src may hard-code a rupee figure.
+ *
+ * Source: DoE OM 19030/1/2017-E.IV dt 13.07.2017, Annexure para 2 (effective 01.07.2017).
+ * To add a new DA step (e.g. DA reaches 100%): add a row to `multipliers`.
+ * To add new pay-commission rates (e.g. 8th CPC): add a new RateSchedule with a later `effectiveFrom`.
+ * Old dates always keep their old answer.
+ */
+import { type LocalDate } from './datetime'
+import { type Paise, scale } from './money'
+
+export type AirClass = 'business' | 'club' | 'economy'
+export type TrainClass = '1AC' | '2AC' | 'FC' | '3AC' | 'CC' | 'SL' | '2S' | 'EC'
+
+export type TaxiRule =
+  | { kind: 'perDay'; limit: Paise }
+  | { kind: 'kmCap'; km: number }
+  | { kind: 'actual' }
+
+export interface LevelBand {
+  minLevel: number
+  maxLevel: number
+  /** Base (2017) figures, in paise per day. */
+  hotel: Paise
+  taxi: { kind: 'perDay'; base: Paise } | { kind: 'kmCap'; km: number } | { kind: 'actual' }
+  food: Paise
+}
+
+export interface Multiplier { from: LocalDate; factor: number; note: string }
+
+export interface RateSchedule {
+  id: string
+  effectiveFrom: LocalDate
+  source: string
+  bands: LevelBand[]
+  /** Base (2017) mileage per km where the state has no notified rate (para 2 D(ii)). */
+  mileageBasePerKm: { car: Paise; twoWheeler: Paise }
+  multipliers: Multiplier[]
+}
+
+export const RATES_VERSION = 'rates-2024-01-01'
+
+export const RATE_SCHEDULES: RateSchedule[] = [
+  {
+    id: '7CPC-2017',
+    effectiveFrom: '2017-07-01',
+    source: 'DoE OM 19030/1/2017-E.IV dt 13.07.2017',
+    bands: [
+      { minLevel: 14, maxLevel: 18, hotel: 750000, taxi: { kind: 'actual' }, food: 120000 },
+      { minLevel: 12, maxLevel: 13, hotel: 450000, taxi: { kind: 'kmCap', km: 50 }, food: 100000 },
+      { minLevel: 9, maxLevel: 11, hotel: 225000, taxi: { kind: 'perDay', base: 33800 }, food: 90000 },
+      { minLevel: 6, maxLevel: 8, hotel: 75000, taxi: { kind: 'perDay', base: 22500 }, food: 80000 },
+      { minLevel: 1, maxLevel: 5, hotel: 45000, taxi: { kind: 'perDay', base: 11300 }, food: 50000 },
+    ],
+    mileageBasePerKm: { car: 2400, twoWheeler: 1200 },
+    multipliers: [
+      { from: '2017-07-01', factor: 1, note: 'base' },
+      { from: '2024-01-01', factor: 1.25, note: 'DA reached 50%' },
+    ],
+  },
+]
+
+/** Travel entitlement (para 2 A(i) regular trains and air; A(ii) premium trains). */
+export const TRAVEL_ENTITLEMENTS: {
+  effectiveFrom: LocalDate
+  bands: { minLevel: number; maxLevel: number; airMax: AirClass | null; trainMax: TrainClass; premiumTrainMax: TrainClass }[]
+}[] = [
+  {
+    effectiveFrom: '2017-07-01',
+    bands: [
+      { minLevel: 14, maxLevel: 18, airMax: 'business', trainMax: '1AC', premiumTrainMax: 'EC' },
+      { minLevel: 12, maxLevel: 13, airMax: 'economy', trainMax: '1AC', premiumTrainMax: 'EC' },
+      { minLevel: 6, maxLevel: 11, airMax: 'economy', trainMax: '2AC', premiumTrainMax: '2AC' },
+      { minLevel: 1, maxLevel: 5, airMax: null, trainMax: 'FC', premiumTrainMax: 'CC' },
+    ],
+  },
+]
+
+/** Highest class first. A higher index is a lower class. `club` counts as business. */
+export const TRAIN_CLASS_ORDER: { regular: TrainClass[]; premium: TrainClass[] } = {
+  regular: ['1AC', '2AC', 'FC', '3AC', 'CC', 'SL', '2S'],
+  premium: ['EC', '1AC', '2AC', 'CC', '3AC', 'SL', '2S'],
+}
+export const AIR_CLASS_ORDER: ('business' | 'economy')[] = ['business', 'economy']
+
+/** Office brief (not in the OM): air tickets must be booked through these. */
+export const AUTHORISED_AIR_AGENTS = {
+  effectiveFrom: '2017-07-01',
+  names: ['Balmer Lawrie', 'Ashok Travels', 'IRCTC'],
+}
+
+/** OM para 2 E(ii): Class X cities, Level 8 and below, Rs 1000 a day on bills only. TO CONFIRM. */
+export const X_CLASS_HOTEL = {
+  toConfirm: true,
+  effectiveFrom: '2017-07-01',
+  baseLimit: 100000 as Paise,
+  maxLevel: 8,
+  /** Whether the 25% rise also applies to the X-class ceiling. TO CONFIRM. */
+  defaultApplyMultiplier: false,
+  /** The OM does not list the cities. TO CONFIRM. */
+  defaultCities: [
+    'Delhi', 'New Delhi', 'Greater Mumbai', 'Mumbai', 'Bombay', 'Kolkata', 'Calcutta',
+    'Chennai', 'Madras', 'Bengaluru', 'Bangalore', 'Hyderabad', 'Ahmedabad', 'Pune',
+  ],
+}
+
+export interface DailyRates {
+  scheduleId: string
+  multiplier: number
+  hotel: Paise
+  taxi: TaxiRule
+  food: Paise
+  mileagePerKm: { car: Paise; twoWheeler: Paise }
+}
+
+function inForce<T extends { from: LocalDate }>(rows: T[], date: LocalDate): T | undefined {
+  return rows
+    .filter((r) => r.from <= date)
+    .sort((a, b) => (a.from < b.from ? 1 : -1))[0]
+}
+
+function checkLevel(level: number): void {
+  if (!Number.isInteger(level) || level < 1 || level > 18) {
+    throw new RangeError(`Pay level must be a whole number from 1 to 18 (got ${level})`)
+  }
+}
+
+/** The figures in force on `date` for `level`, already multiplied. */
+export function getDailyRates(
+  level: number,
+  date: LocalDate,
+  schedules: RateSchedule[] = RATE_SCHEDULES,
+): DailyRates {
+  checkLevel(level)
+  const schedule = inForce(schedules.map((s) => ({ ...s, from: s.effectiveFrom })), date)
+  if (!schedule) throw new RangeError(`No rates are defined for ${date}`)
+  const multiplier = inForce(schedule.multipliers, date)
+  if (!multiplier) throw new RangeError(`No rates are defined for ${date}`)
+  const band = schedule.bands.find((b) => level >= b.minLevel && level <= b.maxLevel)
+  if (!band) throw new RangeError(`No rate band for pay level ${level}`)
+  const f = multiplier.factor
+  const taxi: TaxiRule =
+    band.taxi.kind === 'perDay'
+      ? { kind: 'perDay', limit: scale(band.taxi.base, f) }
+      : band.taxi
+  return {
+    scheduleId: schedule.id,
+    multiplier: f,
+    hotel: scale(band.hotel, f),
+    taxi,
+    food: scale(band.food, f),
+    mileagePerKm: {
+      car: scale(schedule.mileageBasePerKm.car, f),
+      twoWheeler: scale(schedule.mileageBasePerKm.twoWheeler, f),
+    },
+  }
+}
+
+export function getEntitlement(
+  level: number,
+  date: LocalDate,
+): { airMax: AirClass | null; trainMax: TrainClass; premiumTrainMax: TrainClass } {
+  checkLevel(level)
+  const table = inForce(TRAVEL_ENTITLEMENTS.map((t) => ({ ...t, from: t.effectiveFrom })), date)
+  if (!table) throw new RangeError(`No rates are defined for ${date}`)
+  const band = table.bands.find((b) => level >= b.minLevel && level <= b.maxLevel)
+  if (!band) throw new RangeError(`No entitlement for pay level ${level}`)
+  return { airMax: band.airMax, trainMax: band.trainMax, premiumTrainMax: band.premiumTrainMax }
+}
