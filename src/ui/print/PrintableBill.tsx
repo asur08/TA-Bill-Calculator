@@ -46,7 +46,7 @@ export function PrintableBill({ claim, result, qrText, fileName }: Props) {
       <section className="annexure" aria-labelledby="annex-h">
         <h2 id="annex-h">Annexure — How the amounts were worked out</h2>
         <p className="sub">
-          {o.name}, {o.designation} (Employee ID {o.employeeId}) · Claim {claim.claimId} · Submitted on {formatDate(claim.submittedOn)}
+          {o.name}, {o.designation}{o.employeeId.trim() ? ` (Employee ID ${o.employeeId})` : ''} · Claim {claim.claimId} · Submitted on {formatDate(claim.submittedOn)}
         </p>
 
         {pending.length > 0 && (

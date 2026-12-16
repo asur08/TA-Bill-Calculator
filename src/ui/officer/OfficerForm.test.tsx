@@ -21,7 +21,7 @@ describe('officer details', () => {
     render(<Harness />)
     await user.type(screen.getByLabelText('Name'), 'A. Nair')
     await user.type(screen.getByLabelText('Designation'), 'Superintendent')
-    await user.type(screen.getByLabelText('Employee ID'), 'E1001')
+    await user.type(screen.getByLabelText('Employee ID (optional)'), 'E1001')
     await user.type(screen.getByLabelText('Headquarters'), 'Kochi')
     await user.type(screen.getByLabelText('Basic pay (Rs)'), '56100')
     expect(latest.officer).toMatchObject({ name: 'A. Nair', designation: 'Superintendent', employeeId: 'E1001', headquarters: 'Kochi', basicPay: 5610000 })
@@ -151,6 +151,19 @@ describe('journeys', () => {
     expect(screen.getByText(/screenshot/i)).toBeInTheDocument()
   })
 
+  test('road: a department vehicle needs no km, no rate and no fare, and says nothing is paid', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    await user.selectOptions(screen.getByLabelText('Mode of travel'), 'road')
+    await user.selectOptions(screen.getByLabelText('Kind of road travel'), 'deptVehicle')
+    expect(latest.journeys[0].travelClass).toBe('deptVehicle')
+    expect(screen.queryByLabelText('Km run')).toBeNull()
+    expect(screen.queryByLabelText(/State-notified rate/)).toBeNull()
+    expect(screen.queryByLabelText('Between places connected by rail')).toBeNull()
+    expect(screen.getByText(/nothing is paid for a journey in a department vehicle/i)).toBeInTheDocument()
+  })
+
   test('Executive class appears only after the premium-train tick', async () => {
     const user = userEvent.setup()
     render(<Harness />)
@@ -272,9 +285,10 @@ describe('errors', () => {
   test('required boxes are marked as required for screen readers', async () => {
     const user = userEvent.setup()
     render(<Harness />)
-    for (const label of ['Name', 'Designation', 'Employee ID', 'Headquarters', 'Date of submitting the claim']) {
+    for (const label of ['Name', 'Designation', 'Headquarters', 'Date of submitting the claim']) {
       expect(screen.getByLabelText(label)).toBeRequired()
     }
+    expect(screen.getByLabelText('Employee ID (optional)')).not.toBeRequired()
     expect(screen.getByLabelText('Basic pay (Rs)')).not.toBeRequired()
     await user.click(screen.getByRole('button', { name: 'Add journey' }))
     for (const label of ['From', 'To', 'Scheduled departure', 'Scheduled arrival']) expect(screen.getByLabelText(label)).toBeRequired()

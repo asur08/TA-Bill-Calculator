@@ -57,7 +57,7 @@ export function OfficerForm({ claim, onChange, errors, showAll = false }: Props)
         <div className="grid">
           <TextField required label="Name" value={o.name} onChange={(v) => up({ name: v })} error={err('officer.name')} autoComplete="name" />
           <TextField required label="Designation" value={o.designation} onChange={(v) => up({ designation: v })} error={err('officer.designation')} />
-          <TextField required label="Employee ID" value={o.employeeId} onChange={(v) => up({ employeeId: v })} error={err('officer.employeeId')} />
+          <TextField label="Employee ID (optional)" value={o.employeeId} onChange={(v) => up({ employeeId: v })} error={err('officer.employeeId')} />
           <SelectField label="Pay level" value={String(o.payLevel)} onChange={(v) => up({ payLevel: Number(v) })} options={LEVELS} error={err('officer.payLevel')} />
           <MoneyField label="Basic pay (Rs)" value={o.basicPay} onChange={(v) => up({ basicPay: v })} error={err('officer.basicPay')} />
           <TextField required label="Headquarters" value={o.headquarters} onChange={(v) => up({ headquarters: v })} error={err('officer.headquarters')} />

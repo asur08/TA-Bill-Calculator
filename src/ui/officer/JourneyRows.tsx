@@ -97,7 +97,11 @@ export function JourneyRows({ claim, set, err }: Props) {
                 value={j.farePaid}
                 onChange={(v) => up({ farePaid: v })}
                 error={err(at('farePaid'))}
-                hint={mileageKind ? 'Not needed for own car, auto or two-wheeler: these are paid by km.' : undefined}
+                hint={
+                  mileageKind ? 'Not needed for own car, auto or two-wheeler: these are paid by km.'
+                  : j.travelClass === 'deptVehicle' ? 'Nothing is paid for a journey in a department vehicle: leave this blank.'
+                  : undefined
+                }
               />
               <TextField label="Ticket or PNR number" value={j.ticketNo} onChange={(v) => up({ ticketNo: v })} />
             </div>

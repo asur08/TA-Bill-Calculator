@@ -52,7 +52,7 @@ export function RegisterScreen({ register }: { register: Register }) {
                 <tr key={e.claimId}>
                   <td data-label="Passed on">{formatDateTime(e.passedAt)}</td>
                   <td data-label="Claim ID">{e.claimId}</td>
-                  <td data-label="Officer">{e.officerName} ({e.employeeId})</td>
+                  <td data-label="Officer">{e.employeeId.trim() ? `${e.officerName} (${e.employeeId})` : e.officerName}</td>
                   <td data-label="Tour">{formatDateTime(e.tourStart)} to {formatDateTime(e.tourEnd)}</td>
                   <td data-label="Allowed" className="num">{formatRupees(e.totalAllowed)}</td>
                   <td data-label="Warnings" className="num">{e.warningCount}</td>

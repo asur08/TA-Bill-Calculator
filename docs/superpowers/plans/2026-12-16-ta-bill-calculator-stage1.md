@@ -610,3 +610,13 @@ Decisions I made where neither the rules nor the office answer settles it:
    after the form.
 6. Rule sources for these are marked "note numbers TO CONFIRM": they were read from FR-SR Part II teaching notes and a
    reproduction of the DoE letter, not from the office's own copy.
+
+## Department vehicle and optional Employee ID
+
+Asked by the office: Employee ID is no longer required; a "Department vehicle" kind of road travel pays 0 for the journey.
+
+7. Department vehicle: only the **journey's fare or mileage** is 0. Daily allowance (food) and hotel for the time away are
+   unchanged, because the office said "TA for the journey". No ticket is asked for. It shows in item 6(iii) of the form.
+8. With no Employee ID, the register and the overlap warning match an officer by **name** (ignoring case and spaces); an
+   officer with an ID and one without never match, even with the same name. Cost if wrong: the same officer entered once
+   with an ID and once without will not be warned about overlapping dates.

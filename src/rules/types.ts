@@ -7,12 +7,13 @@ import type { Settings } from './settings'
 export type { LocalDate, LocalDateTime, Paise, AirClass, TrainClass, RuleId, Settings }
 
 export type Mode = 'air' | 'train' | 'road'
-export type RoadKind = 'acBus' | 'bus' | 'ownCar' | 'taxi' | 'auto' | 'ownTwoWheeler'
+/** `deptVehicle`: a Government (department) vehicle. It costs the officer nothing, so no TA is paid for the journey. */
+export type RoadKind = 'acBus' | 'bus' | 'ownCar' | 'taxi' | 'auto' | 'ownTwoWheeler' | 'deptVehicle'
 
 /** The classes each mode accepts (also used for the form's drop-downs). */
 export const AIR_CLASSES: AirClass[] = ['business', 'club', 'economy']
 export const TRAIN_CLASSES: TrainClass[] = ['EC', '1AC', '2AC', 'FC', '3AC', 'CC', 'SL', '2S']
-export const ROAD_KINDS: RoadKind[] = ['acBus', 'bus', 'ownCar', 'taxi', 'auto', 'ownTwoWheeler']
+export const ROAD_KINDS: RoadKind[] = ['acBus', 'bus', 'ownCar', 'taxi', 'auto', 'ownTwoWheeler', 'deptVehicle']
 
 export interface Officer {
   name: string

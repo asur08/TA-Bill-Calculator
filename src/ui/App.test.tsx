@@ -77,7 +77,7 @@ describe('draft', () => {
     expect(screen.queryAllByLabelText('From')).toHaveLength(0)
     expect(screen.queryAllByLabelText('Hotel name')).toHaveLength(0)
     expect(screen.getByLabelText('Name')).toHaveValue('Test Officer')
-    expect(screen.getByLabelText('Employee ID')).toHaveValue('E1001')
+    expect(screen.getByLabelText('Employee ID (optional)')).toHaveValue('E1001')
     expect(screen.getByLabelText('Pay level')).toHaveValue('7')
     const saved = JSON.parse(localStorage.getItem('ta.draft')!)
     expect(saved.journeys).toEqual([])

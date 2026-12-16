@@ -13,6 +13,7 @@ export const CLASS_NAMES: Record<string, string> = {
   CC: 'AC Chair Car', SL: 'Sleeper', '2S': 'Second Sitting', EC: 'Executive Chair Car',
   business: 'Business class', club: 'Club class', economy: 'Economy class',
   acBus: 'AC bus', bus: 'Bus', ownCar: 'Own car', taxi: 'Taxi', auto: 'Auto', ownTwoWheeler: 'Own two-wheeler',
+  deptVehicle: 'Department vehicle',
 }
 const nameOf = (c: string) => CLASS_NAMES[c] ?? c
 

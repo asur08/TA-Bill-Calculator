@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { PrintableBill } from './PrintableBill'
 import { calculateClaim, DEFAULT_SETTINGS, ENGINE_VERSION, RATES_VERSION, type Claim } from '../../rules'
-import { level5AirClaim, test1Claim } from '../../rules/fixtures'
+import { journey, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
 
 const bill = (c: Claim, qrText: string | null = 'TAB1:abc', fileName = 'TA-E1001-2026-01-18.tabill') =>
   render(<PrintableBill claim={c} result={calculateClaim(c, DEFAULT_SETTINGS)} qrText={qrText} fileName={fileName} />)
@@ -122,5 +122,30 @@ describe('the office form: TA Bill for Tour', () => {
     for (const who of [/Signature of the Govt\. Servant/, /Bill Clerk/, /Drawing and Disbursing Officer/, /Signature of the Controlling Officer/]) {
       expect(screen.getAllByText(who).length).toBeGreaterThan(0)
     }
+  })
+})
+
+describe('no employee ID, and a department vehicle', () => {
+  test('without an employee ID nothing says "Employee ID" and no empty brackets are printed', () => {
+    const c = test1Claim()
+    c.officer.employeeId = ''
+    bill(c)
+    expect(screen.queryByText(/Employee ID/)).toBeNull()
+    expect(screen.getByText(/Test Officer, Superintendent · Claim/)).toBeInTheDocument()
+  })
+
+  test('with one, the annexure shows it', () => {
+    bill(test1Claim())
+    expect(screen.getByText(/\(Employee ID E1001\)/)).toBeInTheDocument()
+  })
+
+  test('a journey in a department vehicle: item 6(iii) names it, and no fare or mileage reaches Part B', () => {
+    const c = makeClaim({ journeys: [journey({ id: 'd', from: 'Kochi', to: 'Aluva', mode: 'road', travelClass: 'deptVehicle', km: 25, departure: '2026-02-02T09:00', arrival: '2026-02-02T10:00' }), journey({ id: 'e', from: 'Aluva', to: 'Kochi', mode: 'road', travelClass: 'deptVehicle', km: 25, departure: '2026-02-02T16:00', arrival: '2026-02-02T17:00' })] })
+    bill(c)
+    expect(screen.getAllByText('Road, Department vehicle').length).toBe(2)
+    expect(screen.getAllByText('Department vehicle').length).toBeGreaterThan(0)
+    const partB = screen.getByRole('region', { name: /PART B/ })
+    expect(within(partB).getByText(/Railways \/Air\/ Bus \/Steamer fare/).parentElement).toHaveTextContent('Rs 0.00')
+    expect(within(partB).getByText(/Road Mileage for/).parentElement).toHaveTextContent('Rs 0.00')
   })
 })

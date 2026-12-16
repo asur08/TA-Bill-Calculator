@@ -43,6 +43,20 @@ describe('findRegisterOverlaps (same officer, overlapping tour times, another bi
     expect(findRegisterOverlaps(saved, entryOf(tour('B', '2026-01-19T09:00', '2026-01-21T09:00', ' e1001 ')))).toHaveLength(1)
   })
 
+  test('with no employee ID the officer is matched on name; different names are different officers', () => {
+    const noId = (claimId: string, name: string, from: string, to: string) =>
+      entryOf(makeClaim({ claimId, officer: { employeeId: '', name }, journeys: [journey({ id: `j-${claimId}`, departure: from, arrival: to })] }))
+    const mine = [noId('A', 'A. Nair', '2026-01-18T14:00', '2026-01-20T10:00')]
+    expect(findRegisterOverlaps(mine, noId('B', ' a. nair ', '2026-01-19T09:00', '2026-01-21T09:00'))).toHaveLength(1)
+    expect(findRegisterOverlaps(mine, noId('C', 'B. Menon', '2026-01-19T09:00', '2026-01-21T09:00'))).toEqual([])
+  })
+
+  test('an officer with an ID is not the same as one without, even with the same name', () => {
+    const a = entryOf(makeClaim({ claimId: 'A', officer: { employeeId: 'E1001', name: 'A. Nair' }, journeys: [journey({ id: 'ja', departure: '2026-01-18T14:00', arrival: '2026-01-20T10:00' })] }))
+    const b = entryOf(makeClaim({ claimId: 'B', officer: { employeeId: '', name: 'A. Nair' }, journeys: [journey({ id: 'jb', departure: '2026-01-19T09:00', arrival: '2026-01-21T09:00' })] }))
+    expect(findRegisterOverlaps([a], b)).toEqual([])
+  })
+
   test('every overlapping bill is returned', () => {
     const many = [entryOf(tour('A', '2026-01-18T14:00', '2026-01-20T10:00')), entryOf(tour('A2', '2026-01-19T14:00', '2026-01-22T10:00')), entryOf(tour('Z', '2026-03-01T14:00', '2026-03-02T10:00'))]
     expect(findRegisterOverlaps(many, entryOf(test1Claim())).map((e) => e.claimId).sort()).toEqual(['A', 'A2'])

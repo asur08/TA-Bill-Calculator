@@ -29,7 +29,6 @@ export function validateClaim(claim: Claim): ValidationError[] {
   const o = claim.officer
   if (blank(o.name)) err('officer.name', 'Enter the officer\'s name')
   if (blank(o.designation)) err('officer.designation', 'Enter the designation')
-  if (blank(o.employeeId)) err('officer.employeeId', 'Enter the employee ID')
   if (blank(o.headquarters)) err('officer.headquarters', 'Enter the headquarters')
   if (!Number.isInteger(o.payLevel) || o.payLevel < 1 || o.payLevel > 18) err('officer.payLevel', 'Pay level must be a whole number from 1 to 18')
   money('officer.basicPay', o.basicPay, 'Basic pay')

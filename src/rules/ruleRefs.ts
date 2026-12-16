@@ -5,7 +5,7 @@ export type RuleId =
   | 'FARE_ENTITLED' | 'FARE_HIGHER_CLASS' | 'FARE_L5_AIR' | 'AIR_AGENT' | 'DA_MULTIPLIER'
   | 'LATE_CLAIM' | 'ADVANCE_15D' | 'BOARDING_PASS' | 'OVERLAP' | 'LEAVE_COMBINED' | 'TRAINING'
   | 'ROUTE_HQ' | 'OUTSIDE_TOUR' | 'ROAD_RAIL_CAP' | 'BUS_CLASS' | 'HOTEL_GST' | 'IMPLAUSIBLE_DATES' | 'CLAIM_DATE'
-  | 'AIR_REPORTING' | 'LOCAL_JOURNEY' | 'LOCAL_WITHIN_8KM'
+  | 'AIR_REPORTING' | 'LOCAL_JOURNEY' | 'LOCAL_WITHIN_8KM' | 'DEPT_VEHICLE'
 
 export interface RuleRef { title: string; source: string; para: string }
 
@@ -47,6 +47,7 @@ export const RULES: Record<RuleId, RuleRef> = {
   CLAIM_DATE: { title: 'Date of the claim', source: APP, para: '' },
   AIR_REPORTING: { title: 'Flight: time away from the reporting time', source: SR71, para: '' },
   LOCAL_JOURNEY: { title: 'Journey within the city, duty place beyond 8 km', source: LOCAL, para: '' },
+  DEPT_VEHICLE: { title: 'Department vehicle: no TA for the journey', source: 'office instruction', para: '' },
   LOCAL_WITHIN_8KM: { title: 'Duty place within 8 km of the office', source: 'SR 71 and SR 46', para: '' },
 }
 

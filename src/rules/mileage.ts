@@ -14,6 +14,11 @@ export function roadFare(j: Journey, level: number, local?: { km: number; within
   const kind = j.travelClass
   const warnings: Warning[] = []
 
+  // A department vehicle costs the officer nothing: no fare and no mileage, whatever was entered.
+  if (kind === 'deptVehicle') {
+    return { allowed: 0, ruleId: 'DEPT_VEHICLE', warnings, reason: 'Journey in a department vehicle: nothing was paid by the officer, so no TA for the journey' }
+  }
+
   if (kind === 'bus' || kind === 'acBus') {
     if (j.railConnected) {
       if (!j.entitledClassFare || j.entitledClassFare <= 0) {

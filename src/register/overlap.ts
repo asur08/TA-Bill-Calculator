@@ -1,7 +1,10 @@
 import { absences, awayMinutesByDay, toMinutes, type LocalDate } from '../rules'
 import type { RegisterEntry } from './entry'
 
-const sameOfficer = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+const clean = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+/** An officer is known by the employee ID, or by the name when no ID was entered (an ID and a name never match each other). */
+const officerKey = (e: RegisterEntry) => (clean(e.employeeId) !== '' ? `id:${clean(e.employeeId)}` : `name:${clean(e.officerName)}`)
+const sameOfficer = (a: RegisterEntry, b: RegisterEntry) => officerKey(a) === officerKey(b)
 
 /** Two bills overlap when the officer was away on both at the same time (days at home between two tours do not count). */
 function overlapInTime(a: RegisterEntry, b: RegisterEntry): boolean {
@@ -12,7 +15,7 @@ function overlapInTime(a: RegisterEntry, b: RegisterEntry): boolean {
 
 /** Other bills of the same officer whose time away overlaps this one. A tour that starts when another ends is not an overlap. */
 export function findRegisterOverlaps(entries: RegisterEntry[], candidate: RegisterEntry): RegisterEntry[] {
-  return entries.filter((e) => e.claimId !== candidate.claimId && sameOfficer(e.employeeId, candidate.employeeId) && overlapInTime(e, candidate))
+  return entries.filter((e) => e.claimId !== candidate.claimId && sameOfficer(e, candidate) && overlapInTime(e, candidate))
 }
 
 const awayDates = (e: RegisterEntry) => new Set(awayMinutesByDay(e.claim).map((d) => d.date))
@@ -25,7 +28,7 @@ export function findSharedDays(entries: RegisterEntry[], candidate: RegisterEntr
   const overlapping = new Set(findRegisterOverlaps(entries, candidate).map((e) => e.claimId))
   const mine = awayDates(candidate)
   return entries
-    .filter((e) => e.claimId !== candidate.claimId && sameOfficer(e.employeeId, candidate.employeeId) && !overlapping.has(e.claimId))
+    .filter((e) => e.claimId !== candidate.claimId && sameOfficer(e, candidate) && !overlapping.has(e.claimId))
     .map((entry) => ({ entry, dates: [...awayDates(entry)].filter((d) => mine.has(d)).sort() }))
     .filter((x) => x.dates.length > 0)
 }

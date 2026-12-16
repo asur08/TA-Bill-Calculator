@@ -13,6 +13,7 @@ export function documentChecklist(claim: Claim, lines: LineResult[], flags: Flag
 
   for (const j of claim.journeys) {
     const trip = `${j.from} to ${j.to}, ${formatDate(j.departure.slice(0, 10))}`
+    if (j.travelClass === 'deptVehicle') continue // no ticket for a department vehicle
     add(`ticket:${j.id}`, `Ticket for ${trip} (${j.ticketNo.trim() ? `PNR or ticket no. ${j.ticketNo.trim()}` : 'PNR or ticket number not entered'})`)
     if (j.mode === 'air') add(`boarding:${j.id}`, `Boarding pass for ${trip}`)
 

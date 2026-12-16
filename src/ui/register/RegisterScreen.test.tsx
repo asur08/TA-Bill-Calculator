@@ -36,6 +36,17 @@ describe('RegisterScreen', () => {
     expect(rows[1]).toHaveTextContent('TA-OLD')
   })
 
+  test('an officer with an employee ID is shown with it; one without shows the name only', async () => {
+    const register = freshRegister()
+    await register.add(entryOf({ ...test1Claim(), claimId: 'TA-ID' }, '2026-01-26T09:00'))
+    await register.add(entryOf({ ...test1Claim(), claimId: 'TA-NOID', officer: { ...test1Claim().officer, name: 'B. Menon', employeeId: '' } }, '2026-02-02T10:15'))
+    render(<RegisterScreen register={register} />)
+    const rows = within(await screen.findByRole('table', { name: 'Passed bills' })).getAllByRole('row').slice(1)
+    expect(rows[0]).toHaveTextContent(/^.*B\. Menon(?! \()/)
+    expect(rows[0]).not.toHaveTextContent('()')
+    expect(rows[1]).toHaveTextContent('Test Officer (E1001)')
+  })
+
   test('bills of the same officer with overlapping dates are marked in the list', async () => {
     const register = freshRegister()
     await register.add(entryOf({ ...test1Claim(), claimId: 'TA-A' }, '2026-01-26T09:00'))

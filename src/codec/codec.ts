@@ -183,7 +183,8 @@ export function qrFit(text: string, maxVersion: number): { fits: boolean; versio
 }
 
 export function tabillFileName(claim: Claim): string {
-  const id = claim.officer.employeeId.trim().replace(/[^A-Za-z0-9_-]+/g, '_') || 'officer'
+  const safe = (s: string) => s.trim().replace(/[^A-Za-z0-9_.-]+/g, '_')
+  const id = safe(claim.officer.employeeId) || safe(claim.officer.name) || 'officer'
   const first = tourSpan(claim)?.firstDate ?? claim.createdOn
   return `TA-${id}-${first}.tabill`
 }

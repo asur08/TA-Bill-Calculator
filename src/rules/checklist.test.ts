@@ -15,6 +15,12 @@ function listFor(c: Claim): string[] {
 const some = (list: string[], part: string) => list.some((t) => t.includes(part))
 
 describe('documents to attach', () => {
+  test('a department vehicle journey has no ticket to attach', () => {
+    const c = makeClaim({ journeys: [journey({ id: 'd', mode: 'road', travelClass: 'deptVehicle', from: 'Kochi', to: 'Aluva' })] })
+    expect(some(listFor(c), 'ticket for kochi to aluva')).toBe(false)
+    expect(some(listFor(makeClaim({ journeys: [journey({ from: 'Kochi', to: 'Aluva' })] })), 'ticket for kochi to aluva')).toBe(true)
+  })
+
   test('spec test 1 (Level 7, no hotel bill): tickets, hotel self-certificate, taxi self-certificate', () => {
     const list = listFor(test1Claim())
     expect(some(list, 'hotel self-certificate')).toBe(true)

@@ -245,3 +245,33 @@ describe('Level 5 flight allowed in advance, but not in economy', () => {
     expect(journeyInputs(airJourney({ travelClass: 'economy', airPermission: 'yes' }), 5).askEntitledFare).toBe(false)
   })
 })
+
+describe('department vehicle: the journey costs the officer nothing, so no TA for it', () => {
+  const dept = (o: Partial<Journey> = {}) => journey({ mode: 'road', travelClass: 'deptVehicle', ...o })
+
+  test('allowed is 0 whatever is entered, with its own rule and a reason', () => {
+    const [line] = fareLines(claimOf(7, dept({ km: 120, farePaid: 50000 }))).lines
+    expect(line).toMatchObject({ allowed: 0, claimed: 50000, ruleId: 'DEPT_VEHICLE' })
+    expect(line.reason).toMatch(/department vehicle/i)
+    expect(line.label).toMatch(/Department vehicle/)
+  })
+
+  test('no warning, no flag, nothing more is asked for', () => {
+    const r = fareLines(claimOf(7, dept()))
+    expect(r.warnings).toEqual([])
+    expect(r.flags).toEqual([])
+    expect(journeyInputs(dept(), 7)).toEqual({ askAirPermission: false, askEntitledFare: false, entitledFareFor: null })
+  })
+
+  test('still 0 for a local journey within 8 km or beyond it', () => {
+    for (const km of [5, 18]) {
+      const c = makeClaim({ other: { localJourney: true, localDutyKm: km }, journeys: [dept({ km: 18 })] })
+      expect(fareLines(c).lines[0]).toMatchObject({ allowed: 0, ruleId: 'DEPT_VEHICLE' })
+    }
+  })
+
+  test('a mix: the department vehicle leg is 0 and the other legs are paid as usual', () => {
+    const c = makeClaim({ journeys: [dept({ id: 'a' }), trainJourney({ id: 'b', travelClass: '3AC', farePaid: 90000, departure: '2026-02-03T09:00', arrival: '2026-02-03T13:00' })] })
+    expect(fareLines(c).lines.map((l) => l.allowed)).toEqual([0, 90000])
+  })
+})

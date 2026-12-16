@@ -16,8 +16,17 @@ describe('validateClaim', () => {
   })
 
   test('officer details are required', () => {
-    const c = makeClaim({ officer: { name: ' ', designation: '', employeeId: '', headquarters: '' }, journeys: [journey()] })
-    expect(fields(c)).toEqual(expect.arrayContaining(['officer.name', 'officer.designation', 'officer.employeeId', 'officer.headquarters']))
+    const c = makeClaim({ officer: { name: ' ', designation: '', headquarters: '' }, journeys: [journey()] })
+    expect(fields(c)).toEqual(expect.arrayContaining(['officer.name', 'officer.designation', 'officer.headquarters']))
+  })
+
+  test('the employee ID is optional', () => {
+    expect(fields(makeClaim({ officer: { employeeId: '' }, journeys: [journey()] }))).toEqual([])
+    expect(fields(makeClaim({ officer: { employeeId: '   ' }, journeys: [journey()] }))).toEqual([])
+  })
+
+  test('a department vehicle is a road kind the form and the bill accept', () => {
+    expect(fields(makeClaim({ journeys: [journey({ mode: 'road', travelClass: 'deptVehicle' })] }))).toEqual([])
   })
 
   test('at least one journey is needed', () => {

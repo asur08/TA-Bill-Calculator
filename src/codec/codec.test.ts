@@ -178,6 +178,14 @@ describe('file name', () => {
     c.officer.employeeId = 'CBIC/KOC 22'
     expect(tabillFileName(c)).toBe('TA-CBIC_KOC_22-2026-01-18.tabill')
   })
+  test('with no employee ID the officer\'s name is used, and with neither, "officer"', () => {
+    const c = test1Claim()
+    c.officer.employeeId = ''
+    c.officer.name = 'A. Nair'
+    expect(tabillFileName(c)).toBe('TA-A._Nair-2026-01-18.tabill')
+    c.officer.name = ''
+    expect(tabillFileName(c)).toBe('TA-officer-2026-01-18.tabill')
+  })
 })
 
 describe('compareWithPrinted', () => {

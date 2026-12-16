@@ -24,6 +24,10 @@ browser's own storage (IndexedDB) on that computer.
 Food is paid for each calendar day the officer is away from headquarters. A stay away ends when a journey arrives back at
 headquarters, so if one claim holds two separate tours, the days at home between them get no food.
 
+**Department vehicle:** choosing "Road → Department vehicle" for a journey pays nothing for that journey (no fare, no
+mileage, whatever is typed in). Daily allowance for the time away is not affected. The Employee ID is optional; without
+it the register tells officers apart by name.
+
 **Flights** (SR 71 note 1): time away starts at the *reporting time* printed on the ticket, not at take-off, and ends at
 the scheduled landing (the actual landing if the flight was more than 15 minutes late — the officer enters that time).
 The ride to the airport before the flight and home after it are not counted as time away (their fares are still paid).
