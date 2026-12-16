@@ -678,3 +678,7 @@ paper.
 19. The summary is printed at the start of the annexure only, not on the screen, where the same totals are already shown.
     Road lists each kind once, with km for kinds paid by the km. The annexure no longer prints the calculation and rates
     versions; the claim ID stays.
+
+20. "Download PDF" (asked by the office, who chose this over a PDF made inside the app): it opens the print window with
+    the page titled "TA Bill - <officer> - <first day>", so "Save as PDF" names the file; the title is put back after.
+    A web page cannot pick the "Save as PDF" printer itself, so the officer chooses it once.

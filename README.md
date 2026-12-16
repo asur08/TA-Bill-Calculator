@@ -17,8 +17,10 @@ browser's own storage (IndexedDB) on that computer.
    (travel by air, rail and road; food, accommodation and local taxi; totals, claimed and allowed), then each amount
    line by line with its reason and rule, and the documents to attach. Warnings are shown on screen only, not printed.
    The printout has no QR code and no browser header or footer: only the page number, at the bottom right (the page
-   has no top or bottom margin, so the browser has no room for its date, title and web address). Download the
-   `.tabill` file and give it to the accounts section with the printed bill.
+   has no top or bottom margin, so the browser has no room for its date, title and web address). **Download PDF** keeps a digital copy:
+   it opens the print window with the file already named "TA Bill - <officer> - <first day of tour>"; choose "Save as
+   PDF" as the printer (Chrome remembers it). Download the `.tabill` file and give it to the accounts section with the
+   printed bill.
 2. **Checker** (accounts section). Open the `.tabill` file (bills printed before 16.12.2026 carry a QR code, which can still be scanned with the camera or a photo). The bill is
    worked out again and compared with the printed figures. Flagged items (see below) get a decision here. **Pass bill**
    saves it in the register.

@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { Claim, ClaimResult } from '../../rules'
 import { downloadText } from '../download'
 import { billExport } from '../print/billExport'
+import { printBill } from './printTitle'
 import { Checklist } from './Checklist'
 import { LinesTable } from './LinesTable'
 import { Totals } from './Totals'
@@ -71,10 +72,12 @@ export function ResultView({ claim, result, showActions = true }: { claim: Claim
       {exp && (
         <>
           <p className="hint">
-            Download the .tabill file and give it to the accounts section with the printed bill. They open it on the Checker tab to check the bill.
+            Download PDF keeps a digital copy of the bill: in the print window, choose "Save as PDF" as the printer (Chrome remembers it next time).
+            Download the .tabill file and give it to the accounts section with the printed bill; they open it on the Checker tab to check the bill.
           </p>
           <div className="actions">
-            <button type="button" className="primary" onClick={() => window.print()}>Print</button>
+            <button type="button" className="primary" onClick={() => printBill(claim)}>Print</button>
+            <button type="button" onClick={() => printBill(claim)}>Download PDF</button>
             <button type="button" onClick={() => downloadText(exp.fileName, exp.text)}>Download .tabill</button>
             <a className="button-link" href="#/officer">Back to the form</a>
           </div>
