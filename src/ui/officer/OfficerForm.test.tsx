@@ -25,6 +25,13 @@ describe('officer details', () => {
     expect(latest.officer).toMatchObject({ name: 'A. Nair', employeeId: 'E1001', headquarters: 'Kochi' })
   })
 
+  test('headquarters has a hint to type the town, not the office name', () => {
+    render(<Harness />)
+    const box = screen.getByLabelText('Headquarters')
+    const hint = document.getElementById(box.getAttribute('aria-describedby')!.split(' ')[0])
+    expect(hint).toHaveTextContent('Type the town, for example "Kochi", not the office name. Write it the same way in the journeys: that is how the app knows you are back at headquarters.')
+  })
+
   test('designation is a drop-down of the office list, then "Other"', () => {
     render(<Harness />)
     const names = within(screen.getByLabelText('Designation')).getAllByRole('option').map((o) => o.textContent)

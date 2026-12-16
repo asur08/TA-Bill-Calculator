@@ -79,7 +79,14 @@ export function OfficerDetails({ officer: o, set, err }: Props) {
         hint={`Your step in the 7th CPC pay matrix for Level ${o.payLevel}.`}
         error={err('officer.basicPay')}
       />
-      <TextField required label="Headquarters" value={o.headquarters} onChange={(v) => set({ headquarters: v })} error={err('officer.headquarters')} />
+      <TextField
+        required
+        label="Headquarters"
+        value={o.headquarters}
+        onChange={(v) => set({ headquarters: v })}
+        error={err('officer.headquarters')}
+        hint={'Type the town, for example "Kochi", not the office name. Write it the same way in the journeys: that is how the app knows you are back at headquarters.'}
+      />
     </div>
   )
 }
