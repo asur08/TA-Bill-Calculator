@@ -143,3 +143,26 @@ describe('a claim with problems', () => {
     expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
   })
 })
+
+describe('shared by the officer and checker screens', () => {
+  test('the whole result is one region named Result', () => {
+    view(test1Claim())
+    expect(screen.getByRole('region', { name: 'Result' })).toBeInTheDocument()
+  })
+
+  test('showActions={false} leaves out Print, Download, the QR note and the link back to the form', () => {
+    const c = test1Claim()
+    render(<ResultView claim={c} result={calculateClaim(c, DEFAULT_SETTINGS)} showActions={false} />)
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Download .tabill' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Back to the form' })).toBeNull()
+    expect(screen.queryByText(/QR code/)).toBeNull()
+    expect(screen.getByText('Rs 5,119.00')).toBeInTheDocument()
+  })
+
+  test('with problems and showActions={false} there is no link back either', () => {
+    const c = makeClaim()
+    render(<ResultView claim={c} result={calculateClaim(c, DEFAULT_SETTINGS)} showActions={false} />)
+    expect(screen.queryByRole('link', { name: 'Back to the form' })).toBeNull()
+  })
+})

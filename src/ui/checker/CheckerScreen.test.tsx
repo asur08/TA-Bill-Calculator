@@ -1,0 +1,176 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+vi.mock('./scanImage', () => ({ scanImageFile: vi.fn() }))
+import { CheckerScreen } from './CheckerScreen'
+import { scanImageFile } from './scanImage'
+import { encodeBill, snapshotOf, type PrintedSnapshot } from '../../codec/codec'
+import { calculateClaim, DEFAULT_SETTINGS, type Claim, type Settings } from '../../rules'
+import { journey, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
+
+const textFor = (claim: Claim, settings: Settings = DEFAULT_SETTINGS, edit: (s: PrintedSnapshot) => PrintedSnapshot = (s) => s) =>
+  encodeBill({ v: 1, claim, printed: edit(snapshotOf(calculateClaim(claim, settings))) })
+const openFile = (text: string) =>
+  fireEvent.change(screen.getByLabelText('Open a .tabill file'), { target: { files: [new File([text], 'bill.tabill')] } })
+const renderChecker = (settings: Settings = DEFAULT_SETTINGS) => render(<CheckerScreen settings={settings} />)
+
+beforeEach(() => {
+  vi.mocked(scanImageFile).mockReset()
+})
+
+describe('three ways to load a bill', () => {
+  test('camera, photo and file', () => {
+    renderChecker()
+    expect(screen.getByRole('button', { name: 'Scan with camera' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Scan from a photo')).toBeInTheDocument()
+    expect(screen.getByLabelText('Open a .tabill file')).toBeInTheDocument()
+  })
+
+  test('the camera button opens the scanner, which explains when there is no camera', async () => {
+    renderChecker()
+    await userEvent.click(screen.getByRole('button', { name: 'Scan with camera' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Camera needs the page opened over https or on this computer')
+  })
+
+  test('a photo of the QR code loads the bill', async () => {
+    vi.mocked(scanImageFile).mockResolvedValue(textFor(test1Claim()))
+    renderChecker()
+    fireEvent.change(screen.getByLabelText('Scan from a photo'), { target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] } })
+    expect(await screen.findByText('No differences from the printed bill')).toBeInTheDocument()
+  })
+
+  test('a photo with no QR code says so', async () => {
+    vi.mocked(scanImageFile).mockRejectedValue(new Error('No QR code found'))
+    renderChecker()
+    fireEvent.change(screen.getByLabelText('Scan from a photo'), { target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('No QR code was found in this picture')
+  })
+})
+
+describe('bad files', () => {
+  test('a file that is not a bill', async () => {
+    renderChecker()
+    openFile('hello')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/not a TA bill/i)
+  })
+  test('a damaged file says "Could not read this bill"', async () => {
+    renderChecker()
+    openFile('TAB1:@@@@')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not read this bill')
+  })
+  test('a file from a newer version', async () => {
+    renderChecker()
+    openFile('TAB2:abc')
+    expect(await screen.findByRole('alert')).toHaveTextContent(/newer version/i)
+  })
+  test('a bill that reads but cannot be worked out lists the problems and shows no comparison', async () => {
+    renderChecker()
+    openFile(textFor(makeClaim({ journeys: [journey({ departure: '2026-01-20T10:00', arrival: '2026-01-18T14:00' })] })))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/cannot be worked out/i)
+    expect(screen.getByText('Arrival must be after departure')).toBeInTheDocument()
+    expect(screen.queryByText('No differences from the printed bill')).toBeNull()
+  })
+  test('a failed load keeps the bill that was already open', async () => {
+    renderChecker()
+    openFile(textFor(test1Claim()))
+    expect(await screen.findByText('No differences from the printed bill')).toBeInTheDocument()
+    openFile('hello')
+    await screen.findByRole('alert')
+    expect(screen.getByRole('region', { name: 'Result' })).toBeInTheDocument()
+  })
+})
+
+describe('recalculation and differences', () => {
+  test('an untouched bill: recalculated figures and "No differences from the printed bill"', async () => {
+    renderChecker()
+    openFile(textFor(test1Claim()))
+    expect(await screen.findByText('No differences from the printed bill')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /TA-TEST-0001/ })).toHaveTextContent('Test Officer')
+    const result = screen.getByRole('region', { name: 'Result' })
+    expect(within(result).getByText('Rs 5,119.00')).toBeInTheDocument()
+  })
+
+  test('a changed printed total shows both amounts', async () => {
+    renderChecker()
+    openFile(textFor(test1Claim(), DEFAULT_SETTINGS, (s) => ({ ...s, totalAllowed: 600000 })))
+    const diff = await screen.findByRole('region', { name: 'Differences from the printed bill' })
+    expect(diff).toHaveTextContent('Total allowed')
+    expect(diff).toHaveTextContent('Printed Rs 6,000.00')
+    expect(diff).toHaveTextContent('Recalculated Rs 5,119.00')
+    expect(screen.queryByText('No differences from the printed bill')).toBeNull()
+  })
+
+  test('a changed printed line shows its item with both amounts', async () => {
+    renderChecker()
+    openFile(textFor(test1Claim(), DEFAULT_SETTINGS, (s) => ({ ...s, lines: s.lines.map((l) => (l.id.startsWith('hotel:') ? { ...l, allowed: 240000 } : l)) })))
+    const diff = await screen.findByRole('region', { name: 'Differences from the printed bill' })
+    expect(diff).toHaveTextContent('Hotel Hotel Test')
+    expect(diff).toHaveTextContent('Printed Rs 2,400.00')
+    expect(diff).toHaveTextContent('Recalculated Rs 1,875.00')
+  })
+
+  test('a different rounding setting is named as a possible reason', async () => {
+    renderChecker()
+    openFile(textFor(test1Claim(), { ...DEFAULT_SETTINGS, roundTotal: false }))
+    const diff = await screen.findByRole('region', { name: 'Differences from the printed bill' })
+    expect(diff).toHaveTextContent(/Rounding the total to the rupee/)
+  })
+
+  test('the checker recalculates with its own settings', async () => {
+    renderChecker({ ...DEFAULT_SETTINGS, roundTotal: false })
+    openFile(textFor(test1Claim()))
+    await screen.findByRole('region', { name: 'Differences from the printed bill' })
+    const result = screen.getByRole('region', { name: 'Result' })
+    expect(within(result).queryByText('Rs 5,119.00')).toBeNull()
+    expect(within(result).getByText('Rs 5,118.75')).toBeInTheDocument()
+  })
+})
+
+describe('decisions on flagged items', () => {
+  const l5 = () => level5AirClaim()
+
+  test('each flag gets a choice for the checker', async () => {
+    renderChecker()
+    openFile(textFor(l5()))
+    const panel = await screen.findByRole('group', { name: /not allowed in advance/i })
+    expect(within(panel).getAllByRole('radio')).toHaveLength(2)
+    expect(screen.getByRole('status')).toHaveTextContent('Provisional')
+  })
+
+  test('"Restrict to the entitled train fare" allows Rs 2,500 and removes Provisional', async () => {
+    renderChecker()
+    openFile(textFor(l5()))
+    await userEvent.click(await screen.findByRole('radio', { name: /Restrict to the entitled train fare/ }))
+    const result = screen.getByRole('region', { name: 'Result' })
+    const fareRow = within(result).getAllByRole('row').find((r) => /Fare/.test(r.textContent ?? ''))!
+    expect(fareRow).toHaveTextContent('Rs 2,500.00')
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByText('No differences from the printed bill')).toBeInTheDocument()
+  })
+
+  test('"Allow the air fare" allows Rs 6,000', async () => {
+    renderChecker()
+    openFile(textFor(l5()))
+    await userEvent.click(await screen.findByRole('radio', { name: /Allow the air fare/ }))
+    const result = screen.getByRole('region', { name: 'Result' })
+    const fareRow = within(result).getAllByRole('row').find((r) => /Fare/.test(r.textContent ?? ''))!
+    expect(within(fareRow).getAllByRole('cell')[2]).toHaveTextContent('Rs 6,000.00')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  test('a bill with nothing flagged has no decision panel', async () => {
+    renderChecker()
+    openFile(textFor(test1Claim()))
+    await screen.findByText('No differences from the printed bill')
+    expect(screen.queryByRole('radio')).toBeNull()
+  })
+
+  test('the checker screen has no Print or officer-form buttons', async () => {
+    renderChecker()
+    openFile(textFor(test1Claim()))
+    await screen.findByText('No differences from the printed bill')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Print' })).toBeNull())
+    expect(screen.queryByRole('link', { name: 'Back to the form' })).toBeNull()
+  })
+})

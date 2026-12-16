@@ -1,9 +1,11 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { decodeBill } from '../codec/codec'
 import { calculateClaim, validateClaim } from '../rules'
+import { CheckerScreen } from './checker/CheckerScreen'
 import { OfficerForm } from './officer/OfficerForm'
 import { ResultScreen } from './result/ResultScreen'
 import { decodeFailureMessage } from './messages'
+import { readText } from './readText'
 import { useDraft } from './useDraft'
 import { useSettings } from './useSettings'
 import { useHashRoute, type Route } from './useHashRoute'
@@ -15,15 +17,6 @@ const MENU: { route: Route; label: string }[] = [
   { route: 'register', label: 'Register' },
   { route: 'settings', label: 'Settings' },
 ]
-
-function readText(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const r = new FileReader()
-    r.onload = () => resolve(String(r.result ?? ''))
-    r.onerror = () => reject(r.error)
-    r.readAsText(file)
-  })
-}
 
 function Placeholder({ title, children }: { title: string; children?: ReactNode }) {
   return (
@@ -108,7 +101,7 @@ export default function App() {
           </section>
         )}
         {route === 'result' && <ResultScreen claim={claim} settings={settings} />}
-        {route === 'checker' && <Placeholder title="Checker"><p>For the accounts section.</p></Placeholder>}
+        {route === 'checker' && <CheckerScreen settings={settings} />}
         {route === 'register' && <Placeholder title="Register"><p>Bills passed in this browser.</p></Placeholder>}
         {route === 'settings' && <Placeholder title="Settings"><p>Office settings.</p></Placeholder>}
       </main>

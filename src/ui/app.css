@@ -77,3 +77,10 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .lines td[data-label='Reason and rule'] { display: block; text-align: left; }
   .lines td[data-label='Reason and rule']::before { display: block; margin-bottom: 0.2rem; }
 }
+
+/* ---- checker screen ---- */
+.ok { background: #e6f4ea; border: 1px solid #2e7d32; color: #1b5e20; border-radius: 0.5rem; padding: 0.6rem 0.9rem; font-weight: 700; }
+.diff { border: 1px solid var(--error); border-radius: 0.5rem; padding: 0.25rem 0.9rem 0.75rem; background: #fff; margin: 0.75rem 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.scanner { max-width: 28rem; margin: 0.5rem 0; }
+.scanner video { width: 100%; border-radius: 0.5rem; background: #000; min-height: 12rem; }

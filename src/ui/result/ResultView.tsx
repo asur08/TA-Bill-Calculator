@@ -7,27 +7,28 @@ import { LinesTable } from './LinesTable'
 import { Totals } from './Totals'
 import { WarningsList } from './WarningsList'
 
-export function ResultView({ claim, result }: { claim: Claim; result: ClaimResult }) {
+/** The worked-out bill. The officer and the checker see this same component, so they cannot see different figures. */
+export function ResultView({ claim, result, showActions = true }: { claim: Claim; result: ClaimResult; showActions?: boolean }) {
   const failed = result.errors.length > 0
-  const exp = useMemo(() => (failed ? null : billExport(claim, result)), [claim, result, failed])
+  const exp = useMemo(() => (failed || !showActions ? null : billExport(claim, result)), [claim, result, failed, showActions])
   const pending = result.flags.filter((f) => f.decided === undefined).length
 
   if (failed) {
     return (
-      <section>
-        <h2>Result</h2>
+      <section aria-labelledby="result-h">
+        <h2 id="result-h">Result</h2>
         <div role="alert" className="error-box">
           <p>This claim cannot be worked out yet. Please fix:</p>
           <ul>{result.errors.map((e, i) => <li key={i}>{e.message}</li>)}</ul>
         </div>
-        <p><a href="#/officer">Back to the form</a></p>
+        {showActions && <p><a href="#/officer">Back to the form</a></p>}
       </section>
     )
   }
 
   return (
-    <section>
-      <h2>Result</h2>
+    <section aria-labelledby="result-h">
+      <h2 id="result-h">Result</h2>
       {pending > 0 && (
         <div role="status" className="banner">
           Provisional — {pending} {pending === 1 ? 'decision' : 'decisions'} pending
@@ -67,16 +68,20 @@ export function ResultView({ claim, result }: { claim: Claim; result: ClaimResul
         <Checklist items={result.checklist} />
       </section>
 
-      <p className="hint">
-        {exp!.fits
-          ? 'The printed bill carries a QR code with the whole claim. The accounts section scans it to check the bill.'
-          : 'This claim is too big for one QR code. Download the .tabill file and submit it with the printed bill.'}
-      </p>
-      <div className="actions">
-        <button type="button" className={exp!.fits ? 'primary' : ''} onClick={() => window.print()}>Print</button>
-        <button type="button" className={exp!.fits ? '' : 'primary'} onClick={() => downloadText(exp!.fileName, exp!.text)}>Download .tabill</button>
-        <a className="button-link" href="#/officer">Back to the form</a>
-      </div>
+      {exp && (
+        <>
+          <p className="hint">
+            {exp.fits
+              ? 'The printed bill carries a QR code with the whole claim. The accounts section scans it to check the bill.'
+              : 'This claim is too big for one QR code. Download the .tabill file and submit it with the printed bill.'}
+          </p>
+          <div className="actions">
+            <button type="button" className={exp.fits ? 'primary' : ''} onClick={() => window.print()}>Print</button>
+            <button type="button" className={exp.fits ? '' : 'primary'} onClick={() => downloadText(exp.fileName, exp.text)}>Download .tabill</button>
+            <a className="button-link" href="#/officer">Back to the form</a>
+          </div>
+        </>
+      )}
     </section>
   )
 }
