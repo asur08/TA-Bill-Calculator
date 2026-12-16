@@ -6,7 +6,7 @@
  *  - spec test 1 is filled in through the real form and gives Rs 5,118.75 / Rs 5,119.00
  *  - every screen fits a 360 px wide phone with no sideways scrolling (screenshots in artifacts/)
  *  - the bill prints on A4 as the office form (5 pages) plus the annexure (artifacts/bill-test1.pdf)
- *  - the printed QR code, photographed, is read by the checker; the bill is passed, kept after a reload, and exported to Excel
+ *  - the printed bill has no QR code; the checker opens the .tabill file; the bill is passed, kept after a reload, and exported to Excel
  */
 import { spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -127,22 +127,16 @@ async function main() {
     await page.screenshot({ path: `${ART}/print-preview.png`, fullPage: true })
     await page.emulateMedia({ media: 'screen' })
 
-    // The printed QR code, photographed at high resolution
-    const storage = await context.storageState()
-    const printCtx = await browser.newContext({ storageState: storage, viewport: { width: 794, height: 1123 }, deviceScaleFactor: 4 })
-    const printPage = await printCtx.newPage()
-    await printPage.goto(`${BASE}/#/result`)
-    await printPage.getByRole('heading', { level: 2, name: 'Result' }).waitFor()
-    await printPage.emulateMedia({ media: 'print' })
-    await printPage.locator('img.qr').screenshot({ path: `${ART}/qr-photo.png` })
-    await printCtx.close()
-    check('the printed bill carries a QR code', true, 'artifacts/qr-photo.png')
+    // The printed bill carries no QR code; the officer downloads the .tabill file for the accounts section
+    check('the printed bill carries no QR code', (await page.locator('.printable-bill img').count()) === 0)
+    const [tabill] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Download .tabill' }).click()])
+    await tabill.saveAs(`${ART}/${tabill.suggestedFilename()}`)
 
-    // Checker: scan, compare, pass, keep, export
+    // Checker: open the file, compare, pass, keep, export
     await page.goto(`${BASE}/#/checker`)
-    await page.getByLabel('Scan from a photo').setInputFiles(`${ART}/qr-photo.png`)
+    await page.getByLabel('Open a .tabill file').setInputFiles(`${ART}/${tabill.suggestedFilename()}`)
     const same = await page.getByText('No differences from the printed bill').waitFor({ timeout: 20000 }).then(() => true, () => false)
-    check('the checker reads the printed QR code and finds no differences', same)
+    check('the checker opens the .tabill file and finds no differences', same)
     const w3 = await sideways(page)
     await page.screenshot({ path: `${ART}/checker-360.png`, fullPage: true })
     check('checker screen fits a 360 px phone', w3 <= 360, `scrollWidth ${w3}`)

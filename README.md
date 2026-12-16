@@ -13,9 +13,13 @@ browser's own storage (IndexedDB) on that computer.
    line of the result shows the amount claimed, the amount allowed and the reason, naming the rule it applies (with the
    OM paragraph). Warnings and a list of documents to attach come with it. The printout is the office's own form,
    "दौरे के लिए यात्रा भत्ता बिल / Travelling Allowance Bill for Tour", in Hindi and English: Part A (items 1 to 12),
-   Part B filled in with the worked-out figures, and the certificates page. After it comes an annexure showing how each
-   amount was worked out. Part B carries a QR code with the whole claim. If the claim is too big for one QR code, download the `.tabill` file and submit it with the printed bill.
-2. **Checker** (accounts section). Scan the QR code with the camera or a photo, or open the `.tabill` file. The bill is
+   Part B filled in with the worked-out figures, and the certificates page. After it comes an annexure: a **summary**
+   (travel by air, rail and road; food, accommodation and local taxi; totals, claimed and allowed), then each amount
+   line by line with its reason and rule, and the documents to attach. Warnings are shown on screen only, not printed.
+   The printout has no QR code and no browser header or footer: only the page number, at the bottom right (the page
+   has no top or bottom margin, so the browser has no room for its date, title and web address). Download the
+   `.tabill` file and give it to the accounts section with the printed bill.
+2. **Checker** (accounts section). Open the `.tabill` file (bills printed before 16.12.2026 carry a QR code, which can still be scanned with the camera or a photo). The bill is
    worked out again and compared with the printed figures. Flagged items (see below) get a decision here. **Pass bill**
    saves it in the register.
 3. **Register.** Bills passed on this computer, newest first, with a warning when the same officer has another bill with
@@ -107,7 +111,7 @@ cameras on plain `http://` pages. "Scan from a photo" and "Open a .tabill file" 
 
 Starts the built site, drives it in Chromium through Playwright and checks: no request leaves the app, no console
 errors, the security policy is in the page, spec test 1 typed through the real form gives Rs 5,118.75 / Rs 5,119.00,
-every screen fits a 360 px phone, the bill prints on A4 as the 5-page office form plus an annexure, the printed QR code is read back by the checker,
+every screen fits a 360 px phone, the bill prints on A4 as the 5-page office form plus an annexure with no QR code, the downloaded `.tabill` file is read back by the checker,
 and passing, keeping and exporting a bill works. Pictures and the PDF go to `artifacts/`. Playwright is not a project
 dependency; if it is not found, set `PLAYWRIGHT_PATH` to its folder.
 

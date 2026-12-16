@@ -660,3 +660,21 @@ pay steps; the list is the office's 14 designations plus "Other".
     saved claim whose basic pay is not a step keeps it, shown as "(not a pay step of Level N)".
 
 Ruling 14 settled: the office confirmed Executive Assistant at Level 6 and Head Havaldar at Level 2; the TO CONFIRM marks are removed.
+
+## Printout tidied: no browser header/footer, no QR code, no warnings; summary in the annexure
+
+Asked by the office (from a printed bill): only the page number in the header/footer area; remove the QR code and its
+message from Part B (the office chose to remove the code too, not only the message); a summary by head; no warnings on
+paper.
+
+17. Browser headers and footers cannot be switched off from a page, but Chrome prints them only where the page margin has
+    room. The page has no top or bottom margin; the bill repeats its own 12 mm white space on every page
+    (`box-decoration-break: clone`), and the page number is a CSS page-margin box in the right margin (Chrome 131+;
+    older or other browsers show no number, and the officer can still untick "Headers and footers"). The form's own
+    "-2-", "-3-", "-4-" labels are dropped, as every page now has its number.
+18. Without a QR code, the accounts section gets the bill as the `.tabill` file. The Checker keeps camera and photo
+    scanning for bills printed earlier. The "QR code size" setting is removed from the Settings screen (the value is
+    kept in saved settings, unused).
+19. The summary is printed at the start of the annexure only, not on the screen, where the same totals are already shown.
+    Road lists each kind once, with km for kinds paid by the km. The annexure no longer prints the calculation and rates
+    versions; the claim ID stays.

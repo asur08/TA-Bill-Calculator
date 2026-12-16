@@ -57,19 +57,10 @@ describe('SettingsScreen', () => {
     expect(latest.hotelGstOnTop).toBe(false)
   })
 
-  test('the largest QR size can be changed, kept between 1 and 40', async () => {
+  test('there is no QR code size box: the printed bill no longer carries a QR code', () => {
     render(<Harness />)
-    const box = screen.getByLabelText('Largest QR code size (version 1 to 40)')
-    expect(box).toHaveValue(DEFAULT_SETTINGS.qrMaxVersion)
-    await userEvent.clear(box)
-    await userEvent.type(box, '35')
-    expect(latest.qrMaxVersion).toBe(35)
-    await userEvent.clear(box)
-    await userEvent.type(box, '99')
-    expect(latest.qrMaxVersion).toBe(40)
-    await userEvent.clear(box)
-    await userEvent.type(box, '0')
-    expect(latest.qrMaxVersion).toBe(1)
+    expect(screen.queryByLabelText(/QR code size/)).toBeNull()
+    expect(screen.queryByText(/QR/)).toBeNull()
   })
 
   test('Reset to defaults puts every setting back', async () => {

@@ -5,7 +5,7 @@ import { ResultView } from './ResultView'
 import { readBlob } from '../readBlob'
 import { decodeBill } from '../../codec/codec'
 import { calculateClaim, DEFAULT_SETTINGS, type Claim } from '../../rules'
-import { journey, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
+import { level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
 
 const view = (c: Claim, settings = DEFAULT_SETTINGS) => render(<ResultView claim={c} result={calculateClaim(c, settings)} />)
 const row = (re: RegExp) => screen.getAllByRole('row').find((r) => re.test(r.textContent ?? ''))!
@@ -122,16 +122,11 @@ describe('print and download', () => {
     expect(back.ok && back.payload.claim).toEqual(test1Claim())
   })
 
-  test('a claim that fits one QR code says the printout carries it', () => {
+  test('says to hand in the .tabill file with the printed bill, for the accounts section to check', () => {
     view(test1Claim())
-    expect(screen.getByText(/printed bill carries a QR code/i)).toBeInTheDocument()
-  })
-
-  test('a claim too big for one QR code says to submit the file, and the download button is the main button', () => {
-    const taxi = Array.from({ length: 90 }, (_, i) => ({ id: `t${i}`, date: '2026-02-02', amount: 10000, vehicleNo: 'KA01AB1234' }))
-    view(makeClaim({ journeys: [journey()], localTaxi: taxi }))
-    expect(screen.getByText(/too big for one QR code/i)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Download .tabill' })).toHaveClass('primary')
+    expect(screen.getByText(/Download the \.tabill file and give it to the accounts section with the printed bill/)).toBeInTheDocument()
+    expect(screen.queryByText(/QR code/)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Print' })).toHaveClass('primary')
   })
 })
 

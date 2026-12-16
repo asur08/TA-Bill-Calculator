@@ -71,13 +71,11 @@ export function ResultView({ claim, result, showActions = true }: { claim: Claim
       {exp && (
         <>
           <p className="hint">
-            {exp.fits
-              ? 'The printed bill carries a QR code with the whole claim. The accounts section scans it to check the bill.'
-              : 'This claim is too big for one QR code. Download the .tabill file and submit it with the printed bill.'}
+            Download the .tabill file and give it to the accounts section with the printed bill. They open it on the Checker tab to check the bill.
           </p>
           <div className="actions">
-            <button type="button" className={exp.fits ? 'primary' : ''} onClick={() => window.print()}>Print</button>
-            <button type="button" className={exp.fits ? '' : 'primary'} onClick={() => downloadText(exp.fileName, exp.text)}>Download .tabill</button>
+            <button type="button" className="primary" onClick={() => window.print()}>Print</button>
+            <button type="button" onClick={() => downloadText(exp.fileName, exp.text)}>Download .tabill</button>
             <a className="button-link" href="#/officer">Back to the form</a>
           </div>
         </>

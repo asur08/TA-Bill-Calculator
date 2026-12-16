@@ -20,18 +20,11 @@ const Badge = () => <span className="badge">TO CONFIRM</span>
 export function SettingsScreen({ settings, onChange, today }: { settings: Settings; onChange: (s: Settings) => void; today?: LocalDate }) {
   const date = today ?? todayLocal()
   const [cities, setCities] = useState(settings.xClass.cities.join('\n'))
-  const [qrText, setQrText] = useState(String(settings.qrMaxVersion))
   // Keep what is being typed, but follow the settings when they change from outside (Reset to defaults).
   useEffect(() => {
     const typed = cities.split('\n').map((c) => c.trim()).filter(Boolean)
     if (typed.join('|') !== settings.xClass.cities.join('|')) setCities(settings.xClass.cities.join('\n'))
   }, [settings.xClass.cities]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Same for the QR size: free typing, tidied when the box is left or the settings are reset.
-  useEffect(() => {
-    const n = Math.round(Number(qrText))
-    if (qrText.trim() === '' ? false : Math.min(40, Math.max(1, n)) !== settings.qrMaxVersion) setQrText(String(settings.qrMaxVersion))
-  }, [settings.qrMaxVersion]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (patch: Partial<Settings>) => onChange({ ...settings, ...patch })
   const setX = (patch: Partial<Settings['xClass']>) => onChange({ ...settings, xClass: { ...settings.xClass, ...patch } })
@@ -77,27 +70,6 @@ export function SettingsScreen({ settings, onChange, today }: { settings: Settin
         <legend>GST on hotel bills <Badge /></legend>
         <p className="hint">A later order is reported to allow GST on top of the hotel ceiling. The original was not available to check.</p>
         <CheckField label="GST allowed on top of the hotel ceiling" checked={settings.hotelGstOnTop} onChange={(v) => set({ hotelGstOnTop: v })} />
-      </fieldset>
-
-      <fieldset className="card">
-        <legend>QR code size</legend>
-        <div className="field">
-          <label htmlFor="qr-max">Largest QR code size (version 1 to 40)</label>
-          <input
-            id="qr-max"
-            type="number"
-            min={1}
-            max={40}
-            value={qrText}
-            onChange={(e) => {
-              setQrText(e.target.value)
-              const n = Math.round(Number(e.target.value))
-              if (e.target.value.trim() !== '' && Number.isFinite(n)) set({ qrMaxVersion: Math.min(40, Math.max(1, n)) })
-            }}
-            onBlur={() => setQrText(String(settings.qrMaxVersion))}
-          />
-          <p className="hint">Claims too big for this size go to a .tabill file instead. A larger size makes a denser code that is harder to scan.</p>
-        </div>
       </fieldset>
 
       <div className="actions">

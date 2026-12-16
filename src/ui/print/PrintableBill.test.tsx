@@ -4,8 +4,7 @@ import { PrintableBill } from './PrintableBill'
 import { calculateClaim, DEFAULT_SETTINGS, ENGINE_VERSION, RATES_VERSION, type Claim } from '../../rules'
 import { journey, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
 
-const bill = (c: Claim, qrText: string | null = 'TAB1:abc', fileName = 'TA-E1001-2026-01-18.tabill') =>
-  render(<PrintableBill claim={c} result={calculateClaim(c, DEFAULT_SETTINGS)} qrText={qrText} fileName={fileName} />)
+const bill = (c: Claim) => render(<PrintableBill claim={c} result={calculateClaim(c, DEFAULT_SETTINGS)} />)
 
 describe('PrintableBill', () => {
   test('is the one element used for paper', () => {
@@ -13,31 +12,49 @@ describe('PrintableBill', () => {
     expect(container.querySelector('.printable-bill')).not.toBeNull()
   })
 
-  test('with a QR text it shows the QR image', () => {
+  test('carries no QR code and no note about one (removed at the office\'s request)', () => {
     bill(test1Claim())
-    const img = screen.getByAltText('Claim QR code') as HTMLImageElement
-    expect(img.src.startsWith('data:image/svg+xml')).toBe(true)
+    expect(screen.queryByAltText('Claim QR code')).toBeNull()
+    expect(screen.queryByText(/QR code|scan this code|\.tabill/i)).toBeNull()
   })
 
-  test('with no QR text it tells the reader to submit the file, by name', () => {
-    bill(test1Claim(), null)
-    expect(screen.queryByAltText('Claim QR code')).toBeNull()
-    expect(screen.getByText(/Claim too large for a QR code/)).toHaveTextContent('TA-E1001-2026-01-18.tabill')
+  test('the form pages carry no page labels of their own: the printer\'s page number is on every page', () => {
+    const { container } = bill(test1Claim())
+    expect(container.querySelector('.page-no')).toBeNull()
+    expect(screen.queryByText('-2-')).toBeNull()
+  })
+
+  test('no warnings are printed (they stay on the screen)', () => {
+    const c = test1Claim()
+    c.submittedOn = '2026-06-30' // a late claim: warned about on screen
+    bill(c)
+    expect(screen.queryByText(/Claim submitted \d+ days after/)).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Warnings' })).toBeNull()
   })
 
   test('always carries the OM para 4 footnote', () => {
     bill(test1Claim())
     expect(screen.getByText(/OM para 4/)).toHaveTextContent('This calculator does not apply that protection; checker to confirm if relevant.')
-    bill(test1Claim(), null)
-    expect(screen.getAllByText(/OM para 4/)).toHaveLength(2)
   })
 
-  test('shows the officer, the claim ID and the versions used', () => {
+  test('shows the officer and the claim ID, but not the calculation and rates versions', () => {
     bill(test1Claim())
     expect(screen.getAllByText(/Test Officer/).length).toBeGreaterThan(0)
     expect(screen.getAllByText(/TA-TEST-0001/).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(new RegExp(`Calculation ${ENGINE_VERSION.replace(/\./g, '\\.')}`)).length).toBeGreaterThan(0)
-    expect(screen.getAllByText(new RegExp(RATES_VERSION)).length).toBeGreaterThan(0)
+    expect(screen.queryByText(new RegExp(`Calculation ${ENGINE_VERSION.replace(/\./g, '\\.')}`))).toBeNull()
+    expect(screen.queryByText(new RegExp(RATES_VERSION))).toBeNull()
+  })
+
+  test('the annexure opens with a summary: travel by air, rail and road, then food, accommodation and taxi, then totals', () => {
+    bill(test1Claim())
+    const sum = screen.getByRole('table', { name: 'Summary of the claim' })
+    const rows = within(sum).getAllByRole('row').map((r) => r.textContent)
+    expect(rows.some((t) => /^Air.*Nil/.test(t ?? ''))).toBe(true)
+    expect(rows.some((t) => /^Rail2 journeys/.test(t ?? ''))).toBe(true)
+    expect(rows.some((t) => /^Accommodation \(hotel\)2 nightsRs 2,400\.00Rs 1,875\.00/.test(t ?? ''))).toBe(true)
+    expect(rows.some((t) => /^Local taxi3 daysRs 900\.00Rs 843\.75/.test(t ?? ''))).toBe(true)
+    expect(rows.some((t) => /^Total daily allowance/.test(t ?? ''))).toBe(true)
+    expect(rows.some((t) => /^Net payable.*Rs 5,119\.00/.test(t ?? ''))).toBe(true)
   })
 
   test('lists the journeys and every line with its reason and rule', () => {
@@ -107,7 +124,6 @@ describe('the office form: TA Bill for Tour', () => {
     expect(within(partB).getAllByText('Rs 5,119.00').length).toBeGreaterThanOrEqual(2)
     expect(within(partB).getByText('Rupees Five Thousand One Hundred Nineteen only')).toBeInTheDocument()
     expect(within(partB).getByText(/Rs 5,118.75 rounded to the rupee/)).toBeInTheDocument()
-    expect(within(partB).getByAltText('Claim QR code')).toBeInTheDocument()
   })
 
   test('Part B is marked provisional while a decision is pending', () => {

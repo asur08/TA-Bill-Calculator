@@ -1,5 +1,14 @@
 /* The printed bill. Hidden on screen; when printing, only this is shown. */
-@page { size: A4; margin: 12mm; }
+/*
+ * No top or bottom page margin: with no room there, the browser cannot print its own header and footer (date, title,
+ * web address). The page number goes in the right margin instead, and the bill gives every page its own white space
+ * at the top and bottom (padding repeated on each page).
+ */
+@page {
+  size: A4;
+  margin: 0 12mm;
+  @right-bottom { content: counter(page); vertical-align: bottom; text-align: center; padding-bottom: 8mm; font: 9pt "Times New Roman", serif; }
+}
 
 .printable-bill { display: none; }
 
@@ -7,7 +16,7 @@
   html, body { background: #fff !important; }
   .app { max-width: none !important; padding: 0 !important; overflow: visible !important; }
   .app-header, .screen-only { display: none !important; }
-  .printable-bill { display: block; color: #000; font-size: 9.5pt; line-height: 1.35; }
+  .printable-bill { display: block; color: #000; font-size: 9.5pt; line-height: 1.35; padding: 12mm 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .printable-bill h1 { font-size: 15pt; margin: 0; }
   .printable-bill h2 { font-size: 11pt; margin: 10pt 0 4pt; border-bottom: 0.75pt solid #000; padding-bottom: 1pt; break-after: avoid; }
   .printable-bill .sub { margin: 0 0 6pt; color: #333; }
@@ -28,11 +37,6 @@
   .printable-bill .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16pt; margin-top: 26pt; break-inside: avoid; }
   .printable-bill .sign-line { display: block; border-bottom: 0.75pt solid #000; height: 22pt; }
   .printable-bill .signatures p { margin: 2pt 0 0; font-size: 8.5pt; }
-  .printable-bill .qr-box { flex: none; width: 62mm; }
-  .printable-bill .qr { width: 62mm; height: 62mm; display: block; }
-  .printable-bill .qr-missing { border: 0.75pt dashed #000; padding: 4pt; font-size: 9pt; }
-  .printable-bill .qr-row { display: flex; gap: 10pt; align-items: flex-start; margin-top: 10pt; break-inside: avoid; }
-  .printable-bill .foot-text p { margin: 0 0 4pt; font-size: 8.5pt; }
   .printable-bill .note { font-size: 8pt; margin: 0 0 4pt; }
   .printable-bill .versions { font-size: 8pt; color: #333; margin: 0; }
 
@@ -49,7 +53,6 @@
   .ta-form .form-title { font-size: 15pt; text-align: center; font-weight: 400; margin: 2pt 0; }
   .ta-form .form-title [lang="hi"] { font-weight: 700; }
   .ta-form h2.part { font-size: 10.5pt; border: none; margin: 4pt 0 0; padding: 0; }
-  .ta-form .page-no { text-align: center; margin: 0 0 6pt; }
   .ta-form .item { display: grid; grid-template-columns: 2.2em 15em 1fr; gap: 0 6pt; margin: 3pt 0; }
   .ta-form .item .item-label { grid-column: 2; }
   .ta-form .item .item-value { grid-column: 3; font-weight: 600; }
@@ -79,11 +82,14 @@
   .ta-form .signatures-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16pt; margin-top: 24pt; }
   .ta-form .signatures-3 .signature, .ta-form .signatures-1 .signature { width: auto; }
   .ta-form .signatures-1 { width: 40%; margin: 20pt auto 0; }
-  .ta-form .qr-foot { margin-top: 12pt; }
   .ta-form .certificates { padding-left: 1.6em; margin: 4pt 0; }
   .ta-form .certificates li { margin: 3pt 0; text-align: justify; break-inside: avoid; }
   .ta-form .name-sign { display: flex; justify-content: space-between; align-items: flex-end; margin: 10pt 0; break-inside: avoid; }
   .ta-form .from-to p { margin: 4pt 0 4pt 4em; }
   .printable-bill .annexure h2 { margin-top: 0; }
   .printable-bill .annexure h3 { font-size: 10pt; margin: 8pt 0 3pt; }
+  .printable-bill .summary th[scope='row'] { font-weight: 400; }
+  .printable-bill .summary .sum-group th { background: #eee; font-weight: 700; }
+  .printable-bill .summary .sum-total th, .printable-bill .summary .sum-total td { font-weight: 700; }
+  .printable-bill .summary tfoot .sum-total th { text-align: right; }
 }

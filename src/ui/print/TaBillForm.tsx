@@ -10,8 +10,6 @@ import { taForm } from './taForm'
 interface Props {
   claim: Claim
   result: ClaimResult
-  /** The QR code block, printed at the foot of Part B. */
-  qr: ReactNode
 }
 
 const NA = 'N.A.'
@@ -50,7 +48,7 @@ function Signature({ hi, en }: { hi?: string; en: string }) {
   )
 }
 
-export function TaBillForm({ claim, result, qr }: Props) {
+export function TaBillForm({ claim, result }: Props) {
   const f = taForm(claim, result)
   const o = claim.officer
   const b = f.partB
@@ -118,7 +116,6 @@ export function TaBillForm({ claim, result, qr }: Props) {
 
       {/* ---------- Page 2: items 6 to 9 ---------- */}
       <section className="ta-page" aria-label="Part A, items 6 to 9">
-        <p className="page-no">-2-</p>
         <Item n="6" hi="यात्रा के साधन" en="Mode of Journey" />
         <p className="mode-head">(i) <span lang="hi">वायु</span> AIR</p>
         <Sub n="(a)" hi="विनिमय वाऊचर का प्रबंध कार्यालय द्वारा किया गया था। हाँ / नहीं" en="Exchange voucher arranged by office yes/ No">{f.air ? 'Yes / No' : NA}</Sub>
@@ -189,7 +186,6 @@ export function TaBillForm({ claim, result, qr }: Props) {
 
       {/* ---------- Page 3: items 10 to 12 and the officer's signature ---------- */}
       <section className="ta-page" aria-label="Part A, items 10 to 12">
-        <p className="page-no">-3-</p>
         <Item
           n="10."
           hi="यात्रा के विवरण जिसके लिए सरकारी कर्मचारी ने अपनी हकदार श्रेणी प्राप्त किया था।"
@@ -246,7 +242,6 @@ export function TaBillForm({ claim, result, qr }: Props) {
 
       {/* ---------- Page 4: Part B, for the Bill Section ---------- */}
       <section className="ta-page" aria-labelledby="partb-h">
-        <p className="page-no">-4-</p>
         <h2 id="partb-h" className="centre part"><span lang="hi">भाग बी</span> PART B</h2>
         <p className="centre">(<span lang="hi">बिल अनुभाग द्वारा भरा जाए</span> To be filled in the Bill Section)</p>
         {b.pending > 0 && (
@@ -300,7 +295,6 @@ export function TaBillForm({ claim, result, qr }: Props) {
           <Signature en="Signature of the Drawing and Disbursing Officer" />
         </div>
         <div className="signatures-1"><Signature en="(Signature of the Controlling Officer)" /></div>
-        <div className="qr-foot">{qr}</div>
       </section>
 
       {/* ---------- Page 5: the officer's certificates ---------- */}
