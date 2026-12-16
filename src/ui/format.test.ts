@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { parseRupees, rupeesText } from './format'
+import { formatDateTime, parseRupees, rupeesText } from './format'
 
 describe('rupee boxes', () => {
   test('rupeesText shows whole rupees plainly and keeps paise', () => {
@@ -24,5 +24,15 @@ describe('rupee boxes', () => {
 
   test('what rupeesText shows, parseRupees reads back', () => {
     for (const p of [1, 99, 100, 28125, 120050, 99999999]) expect(parseRupees(rupeesText(p))).toBe(p)
+  })
+})
+
+describe('formatDateTime', () => {
+  test('shows dd.mm.yyyy hh:mm', () => {
+    expect(formatDateTime('2026-01-18T14:00')).toBe('18.01.2026 14:00')
+  })
+  test('shows an unfinished value as typed instead of failing', () => {
+    expect(formatDateTime('')).toBe('')
+    expect(formatDateTime('nonsense')).toBe('nonsense')
   })
 })

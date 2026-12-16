@@ -1,9 +1,11 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { decodeBill } from '../codec/codec'
-import { calculateClaim, DEFAULT_SETTINGS, validateClaim } from '../rules'
+import { calculateClaim, validateClaim } from '../rules'
 import { OfficerForm } from './officer/OfficerForm'
+import { ResultScreen } from './result/ResultScreen'
 import { decodeFailureMessage } from './messages'
 import { useDraft } from './useDraft'
+import { useSettings } from './useSettings'
 import { useHashRoute, type Route } from './useHashRoute'
 import './app.css'
 
@@ -35,13 +37,14 @@ function Placeholder({ title, children }: { title: string; children?: ReactNode 
 export default function App() {
   const [route, navigate] = useHashRoute()
   const [claim, setClaim, resetClaim] = useDraft()
+  const [settings] = useSettings()
   const [showAll, setShowAll] = useState(false)
   const [loadError, setLoadError] = useState('')
 
   const errors = validateClaim(claim)
 
   const workOut = () => {
-    if (calculateClaim(claim, DEFAULT_SETTINGS).errors.length > 0) {
+    if (calculateClaim(claim, settings).errors.length > 0) {
       setShowAll(true)
       return
     }
@@ -104,7 +107,7 @@ export default function App() {
             </div>
           </section>
         )}
-        {route === 'result' && <Placeholder title="Result"><p>The worked-out bill appears here.</p></Placeholder>}
+        {route === 'result' && <ResultScreen claim={claim} settings={settings} />}
         {route === 'checker' && <Placeholder title="Checker"><p>For the accounts section.</p></Placeholder>}
         {route === 'register' && <Placeholder title="Register"><p>Bills passed in this browser.</p></Placeholder>}
         {route === 'settings' && <Placeholder title="Settings"><p>Office settings.</p></Placeholder>}

@@ -126,3 +126,31 @@ describe('working out the bill', () => {
     expect(window.location.hash).toBe('#/result')
   })
 })
+
+describe('result screen', () => {
+  test('a complete claim shows its worked-out bill', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('ta.draft', JSON.stringify(test1Claim()))
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Work out the bill' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Result' })).toBeInTheDocument()
+    expect(screen.getAllByText('Rs 5,119.00').length).toBeGreaterThan(0)
+  })
+
+  test('opening #/result with an unfinished claim explains and links back to the form', () => {
+    window.location.hash = '#/result'
+    render(<App />)
+    expect(screen.getByRole('alert')).toHaveTextContent(/cannot be worked out/i)
+    expect(screen.getByRole('link', { name: 'Back to the form' })).toHaveAttribute('href', '#/officer')
+  })
+
+  test('the result uses the saved settings: rounding off shows no rounded total', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('ta.draft', JSON.stringify(test1Claim()))
+    localStorage.setItem('ta.settings', JSON.stringify({ ...DEFAULT_SETTINGS, roundTotal: false }))
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Work out the bill' }))
+    expect(await screen.findByRole('heading', { level: 2, name: 'Result' })).toBeInTheDocument()
+    expect(screen.queryByText('Rs 5,119.00')).toBeNull()
+  })
+})

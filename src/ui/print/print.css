@@ -1,0 +1,37 @@
+/* The printed bill. Hidden on screen; when printing, only this is shown. */
+@page { size: A4; margin: 12mm; }
+
+.printable-bill { display: none; }
+
+@media print {
+  html, body { background: #fff !important; }
+  .app { max-width: none !important; padding: 0 !important; overflow: visible !important; }
+  .app-header, .screen-only { display: none !important; }
+  .printable-bill { display: block; color: #000; font-size: 9.5pt; line-height: 1.35; }
+  .printable-bill h1 { font-size: 15pt; margin: 0; }
+  .printable-bill h2 { font-size: 11pt; margin: 10pt 0 4pt; border-bottom: 0.75pt solid #000; padding-bottom: 1pt; break-after: avoid; }
+  .printable-bill .sub { margin: 0 0 6pt; color: #333; }
+  .printable-bill table { width: 100%; border-collapse: collapse; }
+  .printable-bill th, .printable-bill td { border: 0.5pt solid #555; padding: 2pt 4pt; vertical-align: top; text-align: left; }
+  .printable-bill th { background: #eee; }
+  .printable-bill .num { text-align: right; white-space: nowrap; }
+  .printable-bill tr, .printable-bill li { break-inside: avoid; }
+  .printable-bill thead { display: table-header-group; }
+  .printable-bill .rule { font-size: 8pt; color: #333; }
+  .printable-bill .officer-block dl, .printable-bill .totals { display: grid; grid-template-columns: 11em 1fr; gap: 1pt 8pt; margin: 4pt 0; }
+  .printable-bill .officer-block dl { grid-template-columns: 8em 1fr 8em 1fr; }
+  .printable-bill dt { font-weight: 600; }
+  .printable-bill dd { margin: 0; }
+  .printable-bill .totals { max-width: 22em; margin-left: auto; }
+  .printable-bill .provisional { border: 1pt solid #000; padding: 3pt 6pt; font-weight: 700; }
+  .printable-bill ul { margin: 2pt 0; padding-left: 0; list-style: none; }
+  .printable-bill .signatures { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16pt; margin-top: 26pt; break-inside: avoid; }
+  .printable-bill .sign-line { display: block; border-bottom: 0.75pt solid #000; height: 22pt; }
+  .printable-bill .signatures p { margin: 2pt 0 0; font-size: 8.5pt; }
+  .printable-bill footer { display: flex; gap: 10pt; align-items: flex-start; margin-top: 12pt; break-inside: avoid; }
+  .printable-bill .qr-box { flex: none; width: 62mm; }
+  .printable-bill .qr { width: 62mm; height: 62mm; display: block; }
+  .printable-bill .qr-missing { border: 0.75pt dashed #000; padding: 4pt; font-size: 9pt; }
+  .printable-bill .note { font-size: 8pt; margin: 0 0 4pt; }
+  .printable-bill .versions { font-size: 8pt; color: #333; margin: 0; }
+}

@@ -1,0 +1,82 @@
+import { useMemo } from 'react'
+import type { Claim, ClaimResult } from '../../rules'
+import { downloadText } from '../download'
+import { billExport } from '../print/billExport'
+import { Checklist } from './Checklist'
+import { LinesTable } from './LinesTable'
+import { Totals } from './Totals'
+import { WarningsList } from './WarningsList'
+
+export function ResultView({ claim, result }: { claim: Claim; result: ClaimResult }) {
+  const failed = result.errors.length > 0
+  const exp = useMemo(() => (failed ? null : billExport(claim, result)), [claim, result, failed])
+  const pending = result.flags.filter((f) => f.decided === undefined).length
+
+  if (failed) {
+    return (
+      <section>
+        <h2>Result</h2>
+        <div role="alert" className="error-box">
+          <p>This claim cannot be worked out yet. Please fix:</p>
+          <ul>{result.errors.map((e, i) => <li key={i}>{e.message}</li>)}</ul>
+        </div>
+        <p><a href="#/officer">Back to the form</a></p>
+      </section>
+    )
+  }
+
+  return (
+    <section>
+      <h2>Result</h2>
+      {pending > 0 && (
+        <div role="status" className="banner">
+          Provisional — {pending} {pending === 1 ? 'decision' : 'decisions'} pending
+          <small>The lower figure counts until the sanctioning authority decides.</small>
+        </div>
+      )}
+
+      <LinesTable lines={result.lines} />
+      <Totals result={result} />
+
+      {result.flags.length > 0 && (
+        <section aria-labelledby="flags-h">
+          <h3 id="flags-h">Decisions needed</h3>
+          <ul className="flags">
+            {result.flags.map((f) => (
+              <li key={f.id}>
+                <p>{f.question}</p>
+                <ul>
+                  {f.options.map((o) => <li key={o.choice}>{o.label}</li>)}
+                </ul>
+                <p className={f.decided ? 'decided' : 'pending'}>
+                  {f.decided ? `Decided: ${f.options.find((o) => o.choice === f.decided)!.label}` : 'Pending decision'}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <section aria-labelledby="warn-h">
+        <h3 id="warn-h">Warnings</h3>
+        <WarningsList warnings={result.warnings} />
+      </section>
+
+      <section aria-labelledby="docs-h">
+        <h3 id="docs-h">Documents to attach</h3>
+        <Checklist items={result.checklist} />
+      </section>
+
+      <p className="hint">
+        {exp!.fits
+          ? 'The printed bill carries a QR code with the whole claim. The accounts section scans it to check the bill.'
+          : 'This claim is too big for one QR code. Download the .tabill file and submit it with the printed bill.'}
+      </p>
+      <div className="actions">
+        <button type="button" className={exp!.fits ? 'primary' : ''} onClick={() => window.print()}>Print</button>
+        <button type="button" className={exp!.fits ? '' : 'primary'} onClick={() => downloadText(exp!.fileName, exp!.text)}>Download .tabill</button>
+        <a className="button-link" href="#/officer">Back to the form</a>
+      </div>
+    </section>
+  )
+}

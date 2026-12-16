@@ -1,0 +1,145 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, test, vi } from 'vitest'
+import { ResultView } from './ResultView'
+import { readBlob } from '../readBlob'
+import { decodeBill } from '../../codec/codec'
+import { calculateClaim, DEFAULT_SETTINGS, type Claim } from '../../rules'
+import { journey, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
+
+const view = (c: Claim, settings = DEFAULT_SETTINGS) => render(<ResultView claim={c} result={calculateClaim(c, settings)} />)
+const row = (re: RegExp) => screen.getAllByRole('row').find((r) => re.test(r.textContent ?? ''))!
+
+afterEach(() => vi.restoreAllMocks())
+
+describe('amounts', () => {
+  test('spec test 1 shows the exact total Rs 5,118.75 and the rounded total Rs 5,119.00', () => {
+    view(test1Claim())
+    expect(screen.getByText('Rs 5,118.75')).toBeInTheDocument()
+    expect(screen.getByText('Rs 5,119.00')).toBeInTheDocument()
+  })
+
+  test('each line shows what was claimed, what is allowed, the reason and the rule it applies', () => {
+    view(test1Claim())
+    const food = row(/Food 18\.01\.2026/)
+    expect(food).toHaveTextContent('Rs 700.00')
+    expect(food).toHaveTextContent('70%')
+    expect(food).toHaveTextContent('Food slab')
+    expect(food).toHaveTextContent('DoE OM 19030/1/2017-E.IV dt 13.07.2017')
+    expect(food).toHaveTextContent('para 2 E(iv), E(v)')
+    const hotel = row(/Hotel Test/)
+    expect(hotel).toHaveTextContent('Rs 2,400.00')
+    expect(hotel).toHaveTextContent('Rs 1,875.00')
+    expect(hotel).toHaveTextContent('may self-certify')
+  })
+
+  test('rounding switched off shows one total only', () => {
+    view(test1Claim(), { ...DEFAULT_SETTINGS, roundTotal: false })
+    expect(screen.getByText('Rs 5,118.75')).toBeInTheDocument()
+    expect(screen.queryByText('Rs 5,119.00')).toBeNull()
+  })
+
+  test('an advance is taken off, and a negative net says the officer owes the difference', () => {
+    const c = test1Claim()
+    view({ ...c, other: { ...c.other, advance: 300000 } })
+    expect(screen.getByText('Advance taken')).toBeInTheDocument()
+    expect(screen.getByText('Rs 3,000.00')).toBeInTheDocument()
+    expect(screen.getByText('Net payable to the officer')).toBeInTheDocument()
+    expect(screen.getByText('Rs 2,119.00')).toBeInTheDocument()
+  })
+
+  test('an advance bigger than the bill shows a refund due from the officer', () => {
+    const c = test1Claim()
+    view({ ...c, other: { ...c.other, advance: 600000 } })
+    expect(screen.getByText('Refund due from the officer')).toBeInTheDocument()
+    expect(screen.getByText('Rs 881.00')).toBeInTheDocument()
+  })
+})
+
+describe('decisions and the provisional banner', () => {
+  test('Level 5 flying without permission shows both figures, a pending decision and a Provisional banner', () => {
+    view(level5AirClaim())
+    expect(screen.getByRole('status')).toHaveTextContent('Provisional — 1 decision pending')
+    const flags = screen.getByRole('region', { name: 'Decisions needed' })
+    expect(flags).toHaveTextContent('Rs 6,000.00')
+    expect(flags).toHaveTextContent('Rs 2,500.00')
+    expect(flags).toHaveTextContent('Pending decision')
+  })
+
+  test('once decided there is no banner and the decision is shown', () => {
+    const c = level5AirClaim()
+    view({ ...c, decisions: { [`${c.journeys[0].id}:L5_AIR`]: 'restrict' } })
+    expect(screen.queryByRole('status')).toBeNull()
+    expect(screen.getByRole('region', { name: 'Decisions needed' })).toHaveTextContent(/Decided/)
+  })
+
+  test('a claim with nothing to decide has no decisions section', () => {
+    view(test1Claim())
+    expect(screen.queryByRole('region', { name: 'Decisions needed' })).toBeNull()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+})
+
+describe('warnings and documents', () => {
+  test('warnings are listed in plain words', () => {
+    const c = test1Claim()
+    view({ ...c, other: { ...c.other, leaveCombined: true } })
+    expect(within(screen.getByRole('region', { name: 'Warnings' })).getByText('Leave combined with tour — needs a manual decision')).toBeInTheDocument()
+  })
+
+  test('the documents to attach are listed', () => {
+    view(test1Claim())
+    const docs = screen.getByRole('region', { name: 'Documents to attach' })
+    expect(docs).toHaveTextContent('Hotel self-certificate')
+    expect(docs).toHaveTextContent('Taxi self-certificate')
+    expect(within(docs).getAllByRole('listitem').length).toBeGreaterThan(3)
+  })
+
+  test('a claim with no warnings says so', () => {
+    view(test1Claim())
+    expect(screen.getByRole('region', { name: 'Warnings' })).toHaveTextContent('No warnings')
+  })
+})
+
+describe('print and download', () => {
+  test('Print opens the browser print dialog', async () => {
+    const print = vi.spyOn(window, 'print').mockImplementation(() => {})
+    view(test1Claim())
+    await userEvent.click(screen.getByRole('button', { name: 'Print' }))
+    expect(print).toHaveBeenCalledTimes(1)
+  })
+
+  test('Download .tabill saves the whole claim under the right name', async () => {
+    let blob: Blob | undefined
+    Object.defineProperty(URL, 'createObjectURL', { configurable: true, value: (b: Blob) => { blob = b; return 'blob:x' } })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
+    let name = ''
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) { name = this.download })
+    view(test1Claim())
+    await userEvent.click(screen.getByRole('button', { name: 'Download .tabill' }))
+    expect(name).toBe('TA-E1001-2026-01-18.tabill')
+    const back = decodeBill(await readBlob(blob!))
+    expect(back.ok && back.payload.claim).toEqual(test1Claim())
+  })
+
+  test('a claim that fits one QR code says the printout carries it', () => {
+    view(test1Claim())
+    expect(screen.getByText(/printed bill carries a QR code/i)).toBeInTheDocument()
+  })
+
+  test('a claim too big for one QR code says to submit the file, and the download button is the main button', () => {
+    const taxi = Array.from({ length: 90 }, (_, i) => ({ id: `t${i}`, date: '2026-02-02', amount: 10000, vehicleNo: 'KA01AB1234' }))
+    view(makeClaim({ journeys: [journey()], localTaxi: taxi }))
+    expect(screen.getByText(/too big for one QR code/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Download .tabill' })).toHaveClass('primary')
+  })
+})
+
+describe('a claim with problems', () => {
+  test('shows the problems and no amounts', () => {
+    view(makeClaim())
+    expect(screen.getByRole('alert')).toHaveTextContent(/cannot be worked out/i)
+    expect(screen.getByText('Add at least one journey')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Print' })).toBeNull()
+  })
+})
