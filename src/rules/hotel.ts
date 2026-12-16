@@ -3,6 +3,8 @@ import { addDays, daysBetween, formatDate, type LocalDate } from './datetime'
 import { formatRupees, scale } from './money'
 import { getDailyRates, RATE_SCHEDULES, SELF_CERTIFY_MAX_LEVEL, X_CLASS_HOTEL, type RateSchedule } from './rates'
 import { isXClassCity, type Settings } from './settings'
+import { localDuty } from './tour'
+import { LOCAL_JOURNEY } from './rates'
 import type { Claim, HotelStay, LineResult } from './types'
 
 function nightsOf(stay: HotelStay): LocalDate[] {
@@ -17,6 +19,7 @@ export function hotelLines(
 ): LineResult[] {
   const level = claim.officer.payLevel
   const free = claim.other.freeMealsAndStay
+  const local = localDuty(claim)
 
   return claim.hotelStays.map((stay) => {
     const gst = stay.gstPaid ?? 0
@@ -26,6 +29,15 @@ export function hotelLines(
       date: stay.checkIn,
       label: `Hotel ${stay.hotelName}, ${stay.city} (${formatDate(stay.checkIn)} to ${formatDate(stay.checkOut)})`,
       claimed: stay.amountPaid + gst,
+    }
+
+    if (local) {
+      return {
+        ...base, allowed: 0, ruleId: local.within8km ? 'LOCAL_WITHIN_8KM' : 'LOCAL_JOURNEY',
+        reason: local.within8km
+          ? `Duty place ${local.km} km from the office, not beyond ${LOCAL_JOURNEY.minKm} km: no daily allowance, so no hotel (${formatRupees(base.claimed)} claimed)`
+          : `Local journey (inside the city of the office): hotel is not paid (${formatRupees(base.claimed)} claimed)`,
+      } satisfies LineResult
     }
 
     if (free) {

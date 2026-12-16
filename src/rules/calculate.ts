@@ -11,7 +11,7 @@ import type { Claim, ClaimResult, LineCategory, LineResult } from './types'
 import { validateClaim } from './validate'
 import { claimWarnings } from './warnings'
 
-export const ENGINE_VERSION = '1.0.0'
+export const ENGINE_VERSION = '1.1.0'
 
 /** The amount paid or refunded is a whole rupee amount when rounding is on; a refund is rounded on its size. */
 const roundNet = (net: number) => (net < 0 ? -roundToRupee(-net) : roundToRupee(net))

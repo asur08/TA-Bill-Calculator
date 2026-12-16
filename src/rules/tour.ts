@@ -1,4 +1,5 @@
 import { minutesAwayPerDay, toMinutes, type LocalDate, type LocalDateTime } from './datetime'
+import { LOCAL_JOURNEY } from './rates'
 import type { Claim } from './types'
 
 export interface TourSpan { start: LocalDateTime; end: LocalDateTime; firstDate: LocalDate; lastDate: LocalDate }
@@ -13,7 +14,34 @@ export function tourSpan(claim: Claim): TourSpan | null {
   return { start, end, firstDate: days[0].date, lastDate: days[days.length - 1].date }
 }
 
+/** A local journey (inside the city of the office), with whether the duty place is within the 8 km limit. */
+export function localDuty(claim: Claim): { km: number; within8km: boolean } | null {
+  const o = claim.other
+  if (!o.localJourney || o.localDutyKm === undefined) return null
+  return { km: o.localDutyKm, within8km: o.localDutyKm <= LOCAL_JOURNEY.minKm }
+}
+
 const same = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase()
+
+type Leg = Claim['journeys'][number]
+
+/**
+ * When the journey from headquarters is a flight, time away starts at the scheduled reporting time at the airport
+ * and ends when the flight lands (SR 71 note 1). So road legs before the first flight (the ride to the airport) and
+ * after the last flight (the ride home) do not count. Trains and buses are unchanged: they count from the first
+ * departure entered.
+ */
+function timeAway(legs: Leg[]): { start: LocalDateTime; end: LocalDateTime } {
+  const firstAir = legs.findIndex((j) => j.mode === 'air')
+  const lastAir = legs.findLastIndex((j) => j.mode === 'air')
+  const onlyRoad = (list: Leg[]) => list.every((j) => j.mode === 'road')
+  const startLeg = firstAir >= 0 && onlyRoad(legs.slice(0, firstAir)) ? firstAir : 0
+  const s = legs[startLeg]
+  const start = s.mode === 'air' && s.reportingTime && toMinutes(s.reportingTime) <= toMinutes(s.departure) ? s.reportingTime : s.departure
+  const counted = lastAir >= 0 && onlyRoad(legs.slice(lastAir + 1)) ? legs.slice(0, lastAir + 1) : legs
+  const end = counted.map((j) => j.arrival).reduce((a, b) => (toMinutes(a) >= toMinutes(b) ? a : b))
+  return { start, end }
+}
 
 /**
  * The time actually spent away from headquarters, one entry per continuous stay away: a stay ends when a journey
@@ -26,17 +54,15 @@ export function absences(claim: Claim): { start: LocalDateTime; end: LocalDateTi
     .sort((a, b) => toMinutes(a.departure) - toMinutes(b.departure) || toMinutes(a.arrival) - toMinutes(b.arrival))
   const hq = claim.officer.headquarters
   const out: { start: LocalDateTime; end: LocalDateTime }[] = []
-  let current: { start: LocalDateTime; end: LocalDateTime } | null = null
+  let current: Leg[] = []
   for (const j of legs) {
-    current = current
-      ? { start: current.start, end: toMinutes(j.arrival) > toMinutes(current.end) ? j.arrival : current.end }
-      : { start: j.departure, end: j.arrival }
+    current.push(j)
     if (hq.trim() !== '' && same(j.to, hq)) {
-      out.push(current)
-      current = null
+      out.push(timeAway(current))
+      current = []
     }
   }
-  if (current) out.push(current)
+  if (current.length > 0) out.push(timeAway(current))
   return out
 }
 

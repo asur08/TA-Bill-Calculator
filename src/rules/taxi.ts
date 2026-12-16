@@ -1,11 +1,13 @@
 /** Local taxi per day (OM para 2 E(i), E(iii)). Not affected by free meals and stay. */
 import { formatDate } from './datetime'
 import { formatRupees } from './money'
-import { getDailyRates } from './rates'
+import { getDailyRates, LOCAL_JOURNEY } from './rates'
+import { localDuty } from './tour'
 import type { Claim, LineResult } from './types'
 
 export function taxiLines(claim: Claim): LineResult[] {
   const level = claim.officer.payLevel
+  const local = localDuty(claim)
   return claim.localTaxi.map((t) => {
     const rule = getDailyRates(level, t.date).taxi
     const base = {
@@ -14,6 +16,13 @@ export function taxiLines(claim: Claim): LineResult[] {
       date: t.date,
       label: `Local taxi ${formatDate(t.date)} (${t.vehicleNo})`,
       claimed: t.amount,
+    }
+
+    if (local?.within8km) {
+      return {
+        ...base, allowed: 0, ruleId: 'LOCAL_WITHIN_8KM',
+        reason: `Duty place ${local.km} km from the office, not beyond ${LOCAL_JOURNEY.minKm} km: no daily allowance, so no local taxi`,
+      } satisfies LineResult
     }
 
     if (rule.kind === 'perDay') {

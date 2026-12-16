@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { absences, awayMinutesByDay, tourSpan } from './tour'
-import { journey, makeClaim, test1Claim } from './fixtures'
+import { airJourney, journey, makeClaim, test1Claim } from './fixtures'
 
 test('the tour runs from the earliest departure to the latest arrival', () => {
   expect(tourSpan(test1Claim())).toEqual({
@@ -75,5 +75,52 @@ describe('absences: time away from headquarters, one per continuous stay away', 
   test('no journeys, or journeys that do not move forward in time, have no absences', () => {
     expect(absences(makeClaim())).toEqual([])
     expect(absences(makeClaim({ journeys: [journey({ departure: '2026-01-20T10:00', arrival: '2026-01-18T10:00' })] }))).toEqual([])
+  })
+})
+
+describe('flights: time away is counted from the reporting time at the airport (SR 71 note 1)', () => {
+  const road = (id: string, from: string, to: string, dep: string, arr: string) =>
+    journey({ id, from, to, mode: 'road', travelClass: 'taxi', km: 30, departure: dep, arrival: arr })
+  const fly = (id: string, from: string, to: string, dep: string, arr: string, reportingTime?: string) =>
+    airJourney({ id, from, to, departure: dep, arrival: arr, reportingTime })
+
+  test('a flight alone: away from the reporting time, not from take-off', () => {
+    const c = makeClaim({ journeys: [
+      fly('a', 'Kochi', 'Delhi', '2026-02-02T09:00', '2026-02-02T12:00', '2026-02-02T07:00'),
+      fly('b', 'Delhi', 'Kochi', '2026-02-03T18:00', '2026-02-03T21:00', '2026-02-03T16:00'),
+    ] })
+    expect(absences(c)).toEqual([{ start: '2026-02-02T07:00', end: '2026-02-03T21:00' }])
+  })
+
+  test('no reporting time entered: counted from take-off', () => {
+    const c = makeClaim({ journeys: [fly('a', 'Kochi', 'Delhi', '2026-02-02T09:00', '2026-02-02T12:00')] })
+    expect(absences(c)).toEqual([{ start: '2026-02-02T09:00', end: '2026-02-02T12:00' }])
+  })
+
+  test('the taxi to the airport before the flight and home after it are not counted', () => {
+    const c = makeClaim({ journeys: [
+      road('t1', 'Kochi', 'Cochin Airport', '2026-02-02T05:00', '2026-02-02T06:00'),
+      fly('a', 'Cochin Airport', 'Delhi', '2026-02-02T09:00', '2026-02-02T12:00', '2026-02-02T07:00'),
+      fly('b', 'Delhi', 'Cochin Airport', '2026-02-03T18:00', '2026-02-03T21:00', '2026-02-03T16:00'),
+      road('t2', 'Cochin Airport', 'Kochi', '2026-02-03T21:30', '2026-02-03T22:30'),
+    ] })
+    expect(absences(c)).toEqual([{ start: '2026-02-02T07:00', end: '2026-02-03T21:00' }])
+  })
+
+  test('a train before the flight still counts from the train', () => {
+    const c = makeClaim({ journeys: [
+      journey({ id: 'tr', from: 'Kochi', to: 'Chennai', departure: '2026-02-01T20:00', arrival: '2026-02-02T08:00' }),
+      fly('a', 'Chennai', 'Delhi', '2026-02-02T12:00', '2026-02-02T15:00', '2026-02-02T10:00'),
+      fly('b', 'Delhi', 'Kochi', '2026-02-03T18:00', '2026-02-03T21:00', '2026-02-03T16:00'),
+    ] })
+    expect(absences(c)).toEqual([{ start: '2026-02-01T20:00', end: '2026-02-03T21:00' }])
+  })
+
+  test('trains and buses are unchanged: counted from the first departure entered', () => {
+    const c = makeClaim({ journeys: [
+      road('t1', 'Kochi', 'Ernakulam Jn', '2026-02-02T05:00', '2026-02-02T05:30'),
+      journey({ id: 'tr', from: 'Ernakulam Jn', to: 'Kochi', departure: '2026-02-02T06:00', arrival: '2026-02-02T12:00' }),
+    ] })
+    expect(absences(c)).toEqual([{ start: '2026-02-02T05:00', end: '2026-02-02T12:00' }])
   })
 })

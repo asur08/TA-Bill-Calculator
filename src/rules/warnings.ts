@@ -52,6 +52,13 @@ export function claimWarnings(claim: Claim): Warning[] {
     }
   }
 
+  // Flights: time away is counted from the reporting time on the ticket (SR 71 note 1).
+  for (const j of claim.journeys) {
+    if (j.mode === 'air' && !j.reportingTime) {
+      out.push({ code: 'AIR_REPORTING', severity: 'info', message: `${j.from} to ${j.to} (${formatDate(dateOf(j.departure))}): reporting time not entered, so time away is counted from take-off. Enter the reporting time printed on the ticket` })
+    }
+  }
+
   // Overlapping dates within the claim.
   const js = claim.journeys
   for (let a = 0; a < js.length; a++) {

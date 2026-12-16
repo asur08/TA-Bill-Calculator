@@ -87,6 +87,10 @@ describe('bad input gets a clear reason, never a crash (Review Focus 5)', () => 
     expect(broken((x) => { x.claim.journeys[0].trainType = 'rocket' })).toEqual({ ok: false, reason: 'damaged' })
     expect(broken((x) => { x.claim.journeys[0].airPermission = 'maybe' })).toEqual({ ok: false, reason: 'damaged' })
     expect(broken((x) => { x.claim.journeys[0].mode = 'boat' })).toEqual({ ok: false, reason: 'damaged' })
+    expect(broken((x) => { x.claim.journeys[0].reportingTime = 5 })).toEqual({ ok: false, reason: 'damaged' })
+    expect(broken((x) => { x.claim.other.purpose = 1 })).toEqual({ ok: false, reason: 'damaged' })
+    expect(broken((x) => { x.claim.other.localJourney = 'yes' })).toEqual({ ok: false, reason: 'damaged' })
+    expect(broken((x) => { x.claim.other.localDutyKm = '14' })).toEqual({ ok: false, reason: 'damaged' })
     expect(wrap([1, 2, 3])).toBeTruthy()
     expect(decodeBill(wrap([1, 2, 3]))).toEqual({ ok: false, reason: 'damaged' })
     expect(decodeBill(wrap(null))).toEqual({ ok: false, reason: 'damaged' })
@@ -103,7 +107,8 @@ describe('bad input gets a clear reason, never a crash (Review Focus 5)', () => 
 describe('compact wire format', () => {
   const fullClaim = () => {
     const c = test1Claim()
-    c.journeys[0] = { ...c.journeys[0], bookingAgent: 'IRCTC', boardingPassAttached: true, entitledClassFare: 100, airPermission: 'yes', km: 5, notifiedRatePerKm: 10, trainType: 'premium', railConnected: true }
+    c.journeys[0] = { ...c.journeys[0], bookingAgent: 'IRCTC', boardingPassAttached: true, entitledClassFare: 100, airPermission: 'yes', km: 5, notifiedRatePerKm: 10, trainType: 'premium', railConnected: true, reportingTime: '2026-01-18T12:00' }
+    c.other = { ...c.other, purpose: 'Audit of Bengaluru unit', localJourney: true, localDutyKm: 14 }
     c.hotelStays[0] = { ...c.hotelStays[0], gstPaid: 100 }
     c.localTaxi[0] = { ...c.localTaxi[0], km: 12 }
     c.decisions = { '~a:L5_AIR': 'allow', 'out:AIR_AGENT': 'restrict' }
@@ -115,7 +120,7 @@ describe('compact wire format', () => {
     const c = fullClaim()
     const text = encodeBill({ v: 1, claim: c, printed: snapshotOf(calculateClaim(c, DEFAULT_SETTINGS)) })
     const wire = JSON.stringify(unpackedJson(text))
-    for (const longName of ['"journeys"', '"departure"', '"hotelStays"', '"travelClass"', '"railConnected"', '"citiesKey"', '"totalAllowed"']) {
+    for (const longName of ['"journeys"', '"departure"', '"hotelStays"', '"travelClass"', '"railConnected"', '"citiesKey"', '"totalAllowed"', '"reportingTime"', '"purpose"', '"localJourney"', '"localDutyKm"']) {
       expect(wire).not.toContain(longName)
     }
     const back = decodeBill(text)

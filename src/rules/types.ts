@@ -34,6 +34,8 @@ export interface Journey {
   farePaid: Paise
   ticketNo: string
   // air
+  /** Scheduled reporting time at the airport, from the ticket: time away starts here for a flight (SR 71 note 1). */
+  reportingTime?: LocalDateTime
   bookingAgent?: string
   boardingPassAttached?: boolean
   /** Higher class travelled, or Level 5 and below flying: the entitled-class train fare. */
@@ -71,6 +73,15 @@ export interface TaxiDay {
 }
 
 export interface OtherDetails {
+  /** Purpose of the journey, printed in column 9 of the bill. */
+  purpose?: string
+  /**
+   * The duty place is inside the city or municipal limits of the office (a local journey, SR 71 note 3):
+   * no hotel, food at half rate, and nothing at all when the duty place is within 8 km of the office.
+   */
+  localJourney?: boolean
+  /** Local journey: distance in km from the normal place of duty to the temporary duty place. */
+  localDutyKm?: number
   freeMealsAndStay: boolean
   advance: Paise
   leaveCombined: boolean

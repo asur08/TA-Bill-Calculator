@@ -114,6 +114,19 @@ describe('journeys', () => {
     expect(latest.journeys[0].travelClass).toBe('economy')
   })
 
+  test('air: asks for the reporting time from the ticket and explains the landing time; cleared when the mode changes', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.click(screen.getByRole('button', { name: 'Add journey' }))
+    expect(screen.queryByLabelText('Reporting time (from the ticket)')).toBeNull()
+    await user.selectOptions(screen.getByLabelText('Mode of travel'), 'air')
+    change('Reporting time (from the ticket)', '2026-02-02T07:00')
+    expect(latest.journeys[0].reportingTime).toBe('2026-02-02T07:00')
+    expect(screen.getByText(/more than 15 minutes late, enter the actual landing time/)).toBeInTheDocument()
+    await user.selectOptions(screen.getByLabelText('Mode of travel'), 'train')
+    expect(latest.journeys[0].reportingTime).toBeUndefined()
+  })
+
   test('Level 5 and air: asks if the flight was allowed in advance (Level 7 does not)', async () => {
     const user = userEvent.setup()
     render(<Harness />)
@@ -209,6 +222,19 @@ describe('hotel, taxi and other items', () => {
     change('Date of submitting the claim', '2026-02-12')
     expect(latest.other).toEqual({ freeMealsAndStay: true, advance: 300000, leaveCombined: true, onTraining: true })
     expect(latest.submittedOn).toBe('2026-02-12')
+  })
+
+  test('purpose of the journey, and a local journey with its distance from the office', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.type(screen.getByLabelText('Purpose of the journey'), 'Search at Aluva')
+    expect(screen.queryByLabelText(/Distance from the office/)).toBeNull()
+    await user.click(screen.getByLabelText(/Local journey/))
+    await user.type(screen.getByLabelText(/Distance from the office/), '18')
+    expect(latest.other).toMatchObject({ purpose: 'Search at Aluva', localJourney: true, localDutyKm: 18 })
+    await user.click(screen.getByLabelText(/Local journey/))
+    expect(latest.other.localJourney).toBe(false)
+    expect(latest.other.localDutyKm).toBeUndefined()
   })
 })
 

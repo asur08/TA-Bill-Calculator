@@ -72,6 +72,7 @@ const KEYS = [
   'billAttached', 'gstPaid', 'localTaxi', 'date', 'amount', 'vehicleNo', 'other', 'freeMealsAndStay', 'advance',
   'leaveCombined', 'onTraining', 'decisions', 'engineVersion', 'ratesVersion', 'settings', 'totalAllowed', 'lines',
   'allowed', 'roundTotal', 'xClass', 'enabled', 'applyMultiplier', 'citiesKey', 'hotelGstOnTop',
+  'reportingTime', 'purpose', 'localJourney', 'localDutyKm',
 ]
 const CODE_OF = new Map(KEYS.map((k, i) => [k, '~' + i.toString(36)]))
 const KEY_OF = new Map(KEYS.map((k, i) => ['~' + i.toString(36), k]))
@@ -112,12 +113,16 @@ const claimShape = obj({
     id: str, from: str, to: str, mode: oneOf('air', 'train', 'road'), travelClass: str, departure: str, arrival: str, farePaid: num, ticketNo: str,
     bookingAgent: opt(str), boardingPassAttached: opt(bool), entitledClassFare: opt(num), airPermission: opt(oneOf('yes', 'no')),
     km: opt(num), notifiedRatePerKm: opt(num), trainType: opt(oneOf('regular', 'premium')), railConnected: opt(bool),
+    reportingTime: opt(str),
   })),
   hotelStays: arr(obj({
     id: str, checkIn: str, checkOut: str, amountPaid: num, hotelName: str, city: str, billAttached: bool, gstPaid: opt(num),
   })),
   localTaxi: arr(obj({ id: str, date: str, amount: num, vehicleNo: str, km: opt(num) })),
-  other: obj({ freeMealsAndStay: bool, advance: num, leaveCombined: bool, onTraining: bool }),
+  other: obj({
+    freeMealsAndStay: bool, advance: num, leaveCombined: bool, onTraining: bool,
+    purpose: opt(str), localJourney: opt(bool), localDutyKm: opt(num),
+  }),
   decisions: rec(oneOf('allow', 'restrict')),
 })
 

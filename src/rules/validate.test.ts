@@ -116,3 +116,16 @@ describe('validateClaim', () => {
     expect(fields(makeClaim({ journeys: [journey()], hotelStays: [stay] }))).toEqual(['hotelStays.0.checkOut'])
   })
 })
+
+describe('reporting time for a flight', () => {
+  const at = (reportingTime: string) => fields(makeClaim({ journeys: [airJourney({ departure: '2026-02-02T09:00', arrival: '2026-02-02T12:00', reportingTime })] }))
+  test('before take-off is fine; blank is fine', () => {
+    expect(at('2026-02-02T07:00')).toEqual([])
+    expect(fields(makeClaim({ journeys: [airJourney()] }))).toEqual([])
+  })
+  test('after take-off, more than 12 hours before it, or not a date and time is an error', () => {
+    expect(at('2026-02-02T09:30')).toEqual(['journeys.0.reportingTime'])
+    expect(at('2026-02-01T20:00')).toEqual(['journeys.0.reportingTime'])
+    expect(at('07:00')).toEqual(['journeys.0.reportingTime'])
+  })
+})

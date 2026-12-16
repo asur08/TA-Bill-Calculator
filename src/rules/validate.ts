@@ -8,6 +8,7 @@ const blank = (s: string | undefined) => !s || s.trim() === ''
 const MAX_JOURNEY_DAYS = 31
 const MAX_SPAN_DAYS = 366
 const MAX_HOTEL_NIGHTS = 120
+const MAX_REPORTING_HOURS = 12
 
 const isMoney = (n: unknown) => typeof n === 'number' && Number.isInteger(n) && n >= 0
 
@@ -54,6 +55,13 @@ export function validateClaim(claim: Claim): ValidationError[] {
       err(at('arrival'), `A single journey cannot last more than ${MAX_JOURNEY_DAYS} days. Check the arrival date`)
       tooLong = true
     }
+    if (j.reportingTime !== undefined && j.reportingTime !== '') {
+      if (!isLocalDateTime(j.reportingTime)) err(at('reportingTime'), 'Enter the reporting date and time from the ticket')
+      else if (depOk && toMinutes(j.reportingTime) > toMinutes(j.departure)) err(at('reportingTime'), 'Reporting time must be before take-off')
+      else if (depOk && toMinutes(j.departure) - toMinutes(j.reportingTime) > MAX_REPORTING_HOURS * 60) {
+        err(at('reportingTime'), `Reporting time should be within ${MAX_REPORTING_HOURS} hours before take-off. Check the date`)
+      }
+    }
     if (j.trainType !== undefined && j.trainType !== 'regular' && j.trainType !== 'premium') err(at('trainType'), 'Choose a regular or premium train')
     if (j.airPermission !== undefined && j.airPermission !== 'yes' && j.airPermission !== 'no') err(at('airPermission'), 'Answer yes or no')
     const classes: string[] = j.mode === 'air' ? AIR_CLASSES : j.mode === 'train' ? TRAIN_CLASSES : j.mode === 'road' ? ROAD_KINDS : []
@@ -98,5 +106,9 @@ export function validateClaim(claim: Claim): ValidationError[] {
   })
 
   money('other.advance', claim.other.advance, 'Advance')
+  if (claim.other.localJourney) {
+    const km = claim.other.localDutyKm
+    if (!(typeof km === 'number' && Number.isFinite(km) && km > 0)) err('other.localDutyKm', 'Enter the distance from the office to the duty place in km')
+  }
   return errors
 }

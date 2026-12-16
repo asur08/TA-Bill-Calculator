@@ -1,7 +1,7 @@
 /** Road fares: mileage where no state rate is notified (OM para 2 D) and buses (para 2 A(iii)). */
 import { dateOf } from './datetime'
 import { formatRupees } from './money'
-import { getDailyRates } from './rates'
+import { getDailyRates, LOCAL_JOURNEY } from './rates'
 import type { Journey, Paise, RuleId, Warning } from './types'
 
 export interface RoadFare { allowed: Paise; reason: string; ruleId: RuleId; warnings: Warning[] }
@@ -9,7 +9,8 @@ export interface RoadFare { allowed: Paise; reason: string; ruleId: RuleId; warn
 /** Level 5 and below are entitled to AC-III / Chair car, not AC-II: an AC bus is not theirs where there is no rail (A(iii)(a)). */
 const AC_BUS_MIN_LEVEL = 6
 
-export function roadFare(j: Journey, level: number): RoadFare {
+/** `local`: the claim is a local journey with the duty place this many km from the office (SR 46 note 11, SR 71). */
+export function roadFare(j: Journey, level: number, local?: { km: number; within8km: boolean } | null): RoadFare {
   const kind = j.travelClass
   const warnings: Warning[] = []
 
@@ -43,6 +44,17 @@ export function roadFare(j: Journey, level: number): RoadFare {
     }
   }
 
+  // Local journey, duty place within 8 km: no mileage; a hired taxi or auto (public conveyance) is paid the fare.
+  if (local?.within8km) {
+    const hired = kind === 'taxi' || kind === 'auto'
+    return {
+      allowed: hired ? j.farePaid : 0, ruleId: 'LOCAL_WITHIN_8KM', warnings,
+      reason: hired
+        ? `Duty place ${local.km} km from the office, not beyond ${LOCAL_JOURNEY.minKm} km: no mileage; fare paid ${formatRupees(j.farePaid)} for the hired vehicle allowed`
+        : `Duty place ${local.km} km from the office, not beyond ${LOCAL_JOURNEY.minKm} km: no mileage for an own vehicle`,
+    }
+  }
+
   // Own car, taxi, auto, own two-wheeler: kilometres × rate. The fare paid is not used.
   if (!j.km || j.km <= 0) {
     return { allowed: 0, ruleId: 'ROAD_MILEAGE', warnings, reason: 'Road mileage needs the km run; km not entered, so nothing is allowed yet' }
@@ -50,10 +62,13 @@ export function roadFare(j: Journey, level: number): RoadFare {
   const rates = getDailyRates(level, dateOf(j.departure)).mileagePerKm
   const defaultRate = kind === 'ownCar' || kind === 'taxi' ? rates.car : rates.twoWheeler
   const rate = j.notifiedRatePerKm ?? defaultRate
-  const allowed = Math.round(j.km * rate)
+  // Local journey: km up to the distance between the office and the duty place, whichever is less.
+  const km = local ? Math.min(j.km, local.km) : j.km
+  const allowed = Math.round(km * rate)
   const source = j.notifiedRatePerKm !== undefined ? 'state-notified rate' : 'no state rate notified'
+  const capped = local && km < j.km ? `; local journey: ${j.km} km run, paid up to the ${local.km} km between the office and the duty place` : ''
   return {
     allowed, ruleId: 'ROAD_MILEAGE', warnings,
-    reason: `${j.km} km × ${formatRupees(rate)} a km = ${formatRupees(allowed)} (${source})`,
+    reason: `${km} km × ${formatRupees(rate)} a km = ${formatRupees(allowed)} (${source})${capped}`,
   }
 }

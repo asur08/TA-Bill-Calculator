@@ -2,6 +2,7 @@
 import { dateOf, isLocalDateTime } from './datetime'
 import { formatRupees } from './money'
 import { roadFare } from './mileage'
+import { localDuty } from './tour'
 import {
   AIR_CLASS_ORDER, AUTHORISED_AIR_AGENTS, EARLIEST_RATE_DATE, getEntitlement, TRAIN_CLASS_ORDER,
 } from './rates'
@@ -36,6 +37,7 @@ export function fareLines(claim: Claim): { lines: LineResult[]; flags: Flag[]; w
   const flags: Flag[] = []
   const warnings: Warning[] = []
   const level = claim.officer.payLevel
+  const local = localDuty(claim)
   const decisionFor = (f: Flag): Decision => claim.decisions[f.id] ?? f.provisional
   const settle = (f: Flag): Flag => ({ ...f, decided: claim.decisions[f.id] })
 
@@ -46,7 +48,7 @@ export function fareLines(claim: Claim): { lines: LineResult[]; flags: Flag[]; w
     const where = `${j.from} to ${j.to}`
 
     if (j.mode === 'road') {
-      const r = roadFare(j, level)
+      const r = roadFare(j, level, local)
       warnings.push(...r.warnings)
       lines.push({ id, category: 'fare', date, label, claimed: j.farePaid > 0 ? j.farePaid : r.allowed, allowed: r.allowed, reason: r.reason, ruleId: r.ruleId })
       continue

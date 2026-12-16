@@ -108,6 +108,13 @@ export const X_CLASS_HOTEL = {
   ],
 }
 
+/**
+ * Local journey: the duty place is inside the city or municipal limits of the office (SR 71 note 3; DoE letter
+ * No. 904302/2018-E.IV dt 12.09.2018). Beyond `minKm` from the office: food at `foodFactor` of the tour slab
+ * (15%, 35%, 50%), no hotel. Within `minKm`: no daily allowance, no mileage for an own vehicle (SR 71, SR 46 note 11).
+ */
+export const LOCAL_JOURNEY = { foodFactor: 0.5, minKm: 8 }
+
 /** The first date any schedule covers; claims for journeys before it are outside these rules. */
 export const EARLIEST_RATE_DATE: LocalDate = RATE_SCHEDULES.map((s) => s.effectiveFrom).sort()[0]
 

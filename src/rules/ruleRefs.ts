@@ -5,6 +5,7 @@ export type RuleId =
   | 'FARE_ENTITLED' | 'FARE_HIGHER_CLASS' | 'FARE_L5_AIR' | 'AIR_AGENT' | 'DA_MULTIPLIER'
   | 'LATE_CLAIM' | 'ADVANCE_15D' | 'BOARDING_PASS' | 'OVERLAP' | 'LEAVE_COMBINED' | 'TRAINING'
   | 'ROUTE_HQ' | 'OUTSIDE_TOUR' | 'ROAD_RAIL_CAP' | 'BUS_CLASS' | 'HOTEL_GST' | 'IMPLAUSIBLE_DATES' | 'CLAIM_DATE'
+  | 'AIR_REPORTING' | 'LOCAL_JOURNEY' | 'LOCAL_WITHIN_8KM'
 
 export interface RuleRef { title: string; source: string; para: string }
 
@@ -13,6 +14,8 @@ const OM_2018 = 'DoE OM 19030/1/2017-E.IV dt 01.02.2018'
 const OM_GST = 'DoE OM 19030/2/2017-E.IV dt 29.06.2018 — TO CONFIRM, original not read'
 const BRIEF = 'office brief — not in this OM'
 const APP = 'app check'
+const SR71 = 'SR 71 (FR-SR Part II, TA rules) — note numbers TO CONFIRM against the office copy'
+const LOCAL = 'SR 71 note 3 and DoE letter No. 904302/2018-E.IV dt 12.09.2018'
 
 export const RULES: Record<RuleId, RuleRef> = {
   FOOD_SLAB: { title: 'Food slab', source: OM, para: 'para 2 E(iv), E(v)' },
@@ -42,6 +45,9 @@ export const RULES: Record<RuleId, RuleRef> = {
   OUTSIDE_TOUR: { title: 'Item outside the tour dates', source: APP, para: '' },
   IMPLAUSIBLE_DATES: { title: 'Unusually long journey or tour', source: APP, para: '' },
   CLAIM_DATE: { title: 'Date of the claim', source: APP, para: '' },
+  AIR_REPORTING: { title: 'Flight: time away from the reporting time', source: SR71, para: '' },
+  LOCAL_JOURNEY: { title: 'Journey within the city, duty place beyond 8 km', source: LOCAL, para: '' },
+  LOCAL_WITHIN_8KM: { title: 'Duty place within 8 km of the office', source: 'SR 71 and SR 46', para: '' },
 }
 
 /** 'Food slab — DoE OM 19030/1/2017-E.IV dt 13.07.2017, para 2 E(iv), E(v)' */

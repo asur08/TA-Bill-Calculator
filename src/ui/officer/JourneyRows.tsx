@@ -57,7 +57,7 @@ export function JourneyRows({ claim, set, err }: Props) {
         const busKind = j.mode === 'road' && (j.travelClass === 'bus' || j.travelClass === 'acBus')
 
         const changeMode = (mode: Mode) => {
-          const { bookingAgent: _a, boardingPassAttached: _b, entitledClassFare: _c, airPermission: _d, km: _e, notifiedRatePerKm: _f, trainType: _g, railConnected: _h, ...rest } = j
+          const { reportingTime: _r, bookingAgent: _a, boardingPassAttached: _b, entitledClassFare: _c, airPermission: _d, km: _e, notifiedRatePerKm: _f, trainType: _g, railConnected: _h, ...rest } = j
           replace(i, { ...rest, mode, travelClass: DEFAULT_CLASS[mode], ...(mode === 'train' ? { trainType: 'regular' as const } : {}) })
         }
         const togglePremium = (premium: boolean) =>
@@ -83,7 +83,15 @@ export function JourneyRows({ claim, set, err }: Props) {
             )}
             <div className="grid">
               <TextField required label="Scheduled departure" type="datetime-local" value={j.departure} onChange={(v) => up({ departure: v })} error={err(at('departure'))} />
-              <TextField required label="Scheduled arrival" type="datetime-local" value={j.arrival} onChange={(v) => up({ arrival: v })} error={err(at('arrival'))} />
+              <TextField
+                required
+                label="Scheduled arrival"
+                type="datetime-local"
+                value={j.arrival}
+                onChange={(v) => up({ arrival: v })}
+                error={err(at('arrival'))}
+                hint={j.mode === 'air' ? 'The scheduled landing time. If the flight landed more than 15 minutes late, enter the actual landing time.' : undefined}
+              />
               <MoneyField
                 label="Fare paid (Rs)"
                 value={j.farePaid}
@@ -96,6 +104,14 @@ export function JourneyRows({ claim, set, err }: Props) {
 
             {j.mode === 'air' && (
               <div className="grid">
+                <TextField
+                  label="Reporting time (from the ticket)"
+                  type="datetime-local"
+                  hint="Time away is counted from this time, not from take-off."
+                  value={j.reportingTime ?? ''}
+                  onChange={(v) => up({ reportingTime: v === '' ? undefined : v })}
+                  error={err(at('reportingTime'))}
+                />
                 <TextField label="Booked through (agent)" hint="Balmer Lawrie, Ashok Travels or IRCTC" value={j.bookingAgent ?? ''} onChange={(v) => up({ bookingAgent: v })} />
                 <CheckField label="Boarding pass attached" checked={!!j.boardingPassAttached} onChange={(v) => up({ boardingPassAttached: v })} />
               </div>

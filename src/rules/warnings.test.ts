@@ -158,3 +158,12 @@ describe('CLAIM_DATE: the claim is dated before the tour ended', () => {
     expect(has(submitted('2026-01-25'), 'CLAIM_DATE')).toBe(false)
   })
 })
+
+describe('AIR_REPORTING: reporting time not entered for a flight', () => {
+  test('a flight without it gets a note; with it, none', () => {
+    const codes = (c: Claim) => claimWarnings(c).map((w) => w.code)
+    expect(codes(makeClaim({ journeys: [airJourney()] }))).toContain('AIR_REPORTING')
+    expect(codes(makeClaim({ journeys: [airJourney({ reportingTime: '2026-02-02T07:00' })] }))).not.toContain('AIR_REPORTING')
+    expect(codes(makeClaim({ journeys: [journey()] }))).not.toContain('AIR_REPORTING')
+  })
+})
