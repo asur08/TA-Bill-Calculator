@@ -87,7 +87,7 @@ async function main() {
   const server = await startPreview()
   const browser = await chromium.launch()
   try {
-    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, acceptDownloads: true, permissions: ['clipboard-read', 'clipboard-write'] })
+    const context = await browser.newContext({ viewport: { width: 360, height: 740 }, acceptDownloads: true })
     const page = await context.newPage()
 
     const outside = []
@@ -118,14 +118,20 @@ async function main() {
     await page.screenshot({ path: `${ART}/result-360.png`, fullPage: true })
     check('result screen fits a 360 px phone', w2 <= 360, `scrollWidth ${w2}`)
 
-    // PFMS entry sheet: fits a phone, and Copy puts the value on the clipboard
+    // PFMS entry sheet: follows the PFMS form, no Copy buttons, a click selects exactly one value, fits a phone
     await page.getByRole('link', { name: 'PFMS entry sheet' }).click()
     await page.getByRole('heading', { level: 2, name: 'PFMS entry sheet' }).waitFor()
-    await page.getByRole('button', { name: /Copy Journey 1: Kochi to Bengaluru, Departure date/ }).click()
-    const copied = await page.evaluate(() => navigator.clipboard.readText())
+    const parts = await page.getByRole('heading', { level: 3 }).allInnerTexts()
+    const copyButtons = await page.getByRole('button', { name: /copy/i }).count()
+    await page.locator('.pfms-value', { hasText: 'A. Nair' }).first().click()
+    const selected = await page.evaluate(() => String(window.getSelection()))
     const wp = await sideways(page)
     await page.screenshot({ path: `${ART}/pfms-360.png`, fullPage: true })
-    check('PFMS entry sheet fits a 360 px phone and Copy puts the value on the clipboard', wp <= 360 && copied === '18/01/2026', `scrollWidth ${wp}, copied "${copied}"`)
+    check(
+      'PFMS entry sheet follows the PFMS form, has no Copy buttons, selects one value on a click, and fits a 360 px phone',
+      parts[0] === 'Claimant Details' && parts.includes('Daily Allowance On Tour') && parts.at(-1) === 'Totals to match' && copyButtons === 0 && selected.trim() === 'A. Nair' && wp <= 360,
+      `${parts.length} parts, ${copyButtons} copy buttons, selected "${selected.trim()}", scrollWidth ${wp}`,
+    )
     await page.getByRole('link', { name: 'Back to the bill' }).first().click()
     await page.getByRole('heading', { level: 2, name: 'Result' }).waitFor()
 

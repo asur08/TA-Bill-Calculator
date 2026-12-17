@@ -714,3 +714,25 @@ CGA link were left for later.
 26. The claim reference number is typed on the sheet only to build PDF file names; it is not saved.
 27. The dates and times are shown dd/mm/yyyy and 24-hour; if PFMS's date boxes are pickers that cannot take pasted text,
     the Copy button still helps with every other box.
+
+## PFMS entry sheet rebuilt on the real form; Copy buttons removed
+
+Asked by the office, with a saved copy of the PFMS page "RPR-14 TA - Tour" (a PDMaker login): follow that form, and remove
+the Copy buttons (Ctrl+C and Ctrl+V are enough). Values are now plain text with `user-select: all`, so one click selects
+one value.
+
+28. The sheet follows the real form: Claimant Details (Vendor/Employee Name, Employee Code, Designation, Pay, Pay Level,
+    Place of Posting; the rest is chosen or typed in PFMS), Claim Details (Reference No., Head Quarters, Places to be
+    Visited, Advance Drawn), Journey Details, Date Of Absence, Daily Allowance On Tour, the seven-box document checklist
+    (with which to tick), the seven Certifications (listed only: they are the officer's own declarations), the five
+    document rows (description and file name) and "Total amount claimed less advance taken".
+29. "Places to be Visited" is every place reached other than headquarters, each once. "Pay" is basic pay (whole rupees
+    when there are no paise). The two absence questions are shown as No, PFMS's own starting answer, with a note to change
+    them if they apply; the app does not ask them.
+30. The saved page hides the rows that appear when a Yes/No answer is Yes. The journey, hotel, camp-station and food rows
+    still follow the published guide (departure and arrival date and time, places, distance, mode, class, amount; hotel
+    dates, days, name, rate; taxi by day; food by day). To be matched exactly when the office sends screenshots with each
+    answer set to Yes.
+31. Tick guidance for the document checklist: Ticket unless every journey is in a department vehicle; Hotel Voucher with a
+    hotel stay; Boarding pass with a flight; camp station with local taxi; the tour programme always; the higher-class
+    approval when a journey is above the entitled class or a Level 5 flight; self-certification with an own vehicle.

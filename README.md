@@ -19,12 +19,15 @@ browser's own storage (IndexedDB) on that computer.
    The printout has no QR code and no browser header or footer: only the page number, at the bottom right (the page
    has no top or bottom margin, so the browser has no room for its date, title and web address). (Checked in Chrome's own print engine: the earlier 12 mm margins printed the date, title and web address; the current
    page setup prints none. A browser tab left open from before the change keeps the old page: reload it.) **Start new claim**
-   erases everything in the form, the officer's details too. The **PFMS sheet** screen lists every value for the PFMS e-Claim form (e-Claim, RPR-14 TA Bill, Tour), part by part in
-   PFMS's own words (modes Air, Rail, Bus, Others; classes AC-II and so on; dates dd/mm/yyyy), each with a **Copy** button,
-   so the officer pastes instead of re-working. It shows the amounts the calculator *allows*, the totals to compare with
-   PFMS, and the five PDF slots with file names built from the claim reference number (25 characters at most). Nothing
-   is sent to PFMS: PFMS needs a login and a signature, and offers no public upload or API for travel claims. The field
-   names come from a published guide and a Ministry circular, not from the PFMS screens, so they may differ a little.
+   erases everything in the form, the officer's details too. The **PFMS sheet** screen follows the PFMS e-Claim form "RPR-14 TA - Tour" (Claimant Details, Claim Details, Journey
+   Details, Date Of Absence, Daily Allowance On Tour, the document checklist, Certifications, the five document rows),
+   in that form's order and words, so the officer enters instead of re-working. Values are plain text: click one to select
+   it, then Ctrl+C and Ctrl+V into PFMS (there are no Copy buttons). It shows the amounts the calculator *allows*, which
+   checklist boxes to tick, a description and file name for each of the five PDF rows (25 characters at most), and the totals
+   to compare with PFMS. Certifications are listed for the officer to tick; the app never ticks them. Nothing is sent to
+   PFMS: it needs a login and a signature, and offers no public upload or API for travel claims. The parts of the form
+   come from a saved copy of the real PFMS page; the rows PFMS shows after a Yes/No answer is Yes (journeys, hotel,
+   camp station, food) were not on that copy and follow a published guide, so they may differ a little.
    **Download PDF** keeps a digital copy:
    it opens the print window with the file already named "TA Bill - <officer> - <first day of tour>"; choose "Save as
    PDF" as the printer (Chrome remembers it). Download the `.tabill` file and give it to the accounts section with the
