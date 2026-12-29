@@ -4,6 +4,7 @@ import { formatRupees } from './money'
 import { looksLikePlace, samePlace } from './place'
 import { getDailyRates } from './rates'
 import { officersInRoom } from './share'
+import { hotelName, journeyName, teamDiffs } from './team'
 import { tourSpan } from './tour'
 import type { Claim, HotelStay, Warning } from './types'
 
@@ -89,6 +90,17 @@ export function claimWarnings(claim: Claim): Warning[] {
         message: `Bill shows more adults than officers sharing: ${s.hotelName}${s.billNo ? `, bill ${s.billNo}` : ''} shows ${s.adultsOnBill} adults for ${sharing} officer${sharing > 1 ? 's' : ''}. Family members are not paid for`,
       })
     }
+  }
+  if (claim.team) {
+    const d = teamDiffs(claim)
+    const id = claim.team.id
+    for (const j of claim.journeys) {
+      if (d.journeys[j.id]) out.push({ code: 'TEAM_DIFF', severity: 'info', message: `Journey ${journeyName(j)} ${d.journeys[j.id] === 'added' ? 'is not in' : 'differs from'} team trip ${id}` })
+    }
+    for (const h of claim.hotelStays) {
+      if (d.hotels[h.id]) out.push({ code: 'TEAM_DIFF', severity: 'info', message: `${hotelName(h)} ${d.hotels[h.id] === 'added' ? 'is not in' : 'differs from'} team trip ${id}` })
+    }
+    for (const r of d.removed) out.push({ code: 'TEAM_DIFF', severity: 'info', message: `${r} is in team trip ${id} but not in this claim` })
   }
   const taxiDates = new Map<string, number>()
   for (const t of claim.localTaxi) taxiDates.set(t.date, (taxiDates.get(t.date) ?? 0) + 1)

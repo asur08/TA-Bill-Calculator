@@ -3,11 +3,11 @@
  * followed by an annexure: a summary by head, then how each amount was worked out. It is the only component used
  * for paper, and it takes plain props.
  */
-import { formatDate, type Claim, type ClaimResult } from '../../rules'
+import { formatDate, teamDiffs, type Claim, type ClaimResult } from '../../rules'
 import { Checklist } from '../result/Checklist'
 import { ClaimSummary } from '../result/ClaimSummary'
 import { LinesTable } from '../result/LinesTable'
-import { TaBillForm } from './TaBillForm'
+import { DIFFERS, TaBillForm } from './TaBillForm'
 import './print.css'
 
 interface Props {
@@ -18,6 +18,11 @@ interface Props {
 export function PrintableBill({ claim, result }: Props) {
   const o = claim.officer
   const pending = result.flags.filter((f) => f.decided === undefined)
+  const d = teamDiffs(claim)
+  const marked = new Set([
+    ...Object.keys(d.journeys).map((id) => `fare:${id}`),
+    ...Object.keys(d.hotels).map((id) => `hotel:${id}`),
+  ])
 
   return (
     <article className="printable-bill" aria-label="Printable bill">
@@ -28,6 +33,9 @@ export function PrintableBill({ claim, result }: Props) {
         <p className="sub">
           {o.name}, {o.designation}{o.employeeId.trim() ? ` (Employee ID ${o.employeeId})` : ''} · Claim {claim.claimId} · Submitted on {formatDate(claim.submittedOn)}
         </p>
+        {claim.team && (
+          <p className="sub">Team trip {claim.team.id}, officer {claim.team.seat} of {claim.team.size}</p>
+        )}
 
         {pending.length > 0 && (
           <p className="provisional">
@@ -39,7 +47,8 @@ export function PrintableBill({ claim, result }: Props) {
         <ClaimSummary claim={claim} result={result} />
 
         <h3>Line by line</h3>
-        <LinesTable lines={result.lines} />
+        <LinesTable lines={result.lines} marked={marked} />
+        {marked.size > 0 && <p className="small">{DIFFERS}</p>}
 
         <h3>Documents attached</h3>
         <Checklist items={result.checklist} />

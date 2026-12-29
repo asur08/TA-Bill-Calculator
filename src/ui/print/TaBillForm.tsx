@@ -13,6 +13,7 @@ interface Props {
 }
 
 const NA = 'N.A.'
+export const DIFFERS = '† differs from team trip'
 const Blank = () => <span className="fill" aria-hidden="true" />
 
 function Item({ n, hi, en, children }: { n: string; hi: string; en: string; children?: ReactNode }) {
@@ -97,11 +98,11 @@ export function TaBillForm({ claim, result }: Props) {
           <tbody>
             {f.rows.map((r, i) => (
               <tr key={i}>
-                <td>{r.departure}{r.reporting && <><br /><span className="small">Reporting {r.reporting}</span></>}</td>
+                <td>{r.departure}{r.differs && ' †'}{r.reporting && <><br /><span className="small">Reporting {r.reporting}</span></>}</td>
                 <td>{r.from}</td>
                 <td>{r.arrival}</td>
                 <td>{r.to}</td>
-                <td>{r.mode}</td>
+                <td>{r.mode}{r.pnr && <><br /><span className="small">PNR / Ticket {r.pnr}</span></>}</td>
                 <td className="num">{r.fare?.rs}</td>
                 <td className="num">{r.fare?.ps}</td>
                 <td className="num">{r.km}</td>
@@ -112,6 +113,7 @@ export function TaBillForm({ claim, result }: Props) {
             ))}
           </tbody>
         </table>
+        {f.rows.some((r) => r.differs) && <p className="small">{DIFFERS}</p>}
       </section>
 
       {/* ---------- Page 2: items 6 to 9 ---------- */}
@@ -169,7 +171,8 @@ export function TaBillForm({ claim, result }: Props) {
               const total = formatRupees(h.total).replace(/^Rs /, '').split('.')
               return (
                 <tr key={i}>
-                  <td>{h.from}</td><td>{h.to}</td><td>{h.name}</td>
+                  <td>{h.from}</td><td>{h.to}</td>
+                  <td>{h.name}{h.differs && ' †'}{h.share && <><br /><span className="small">Own share: {h.share}</span></>}</td>
                   <td className="num">{rate[0]}</td><td className="num">{rate[1]}</td>
                   <td className="num">{total[0]}</td><td className="num">{total[1]}</td>
                 </tr>
@@ -182,6 +185,7 @@ export function TaBillForm({ claim, result }: Props) {
             </tr>
           </tbody>
         </table>
+        {f.hotels.some((h) => h.differs) && <p className="small">{DIFFERS}</p>}
       </section>
 
       {/* ---------- Page 3: items 10 to 12 and the officer's signature ---------- */}

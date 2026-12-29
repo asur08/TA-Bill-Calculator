@@ -3,7 +3,7 @@
  * (Part A items 5 to 12, Part B). Pure: the printed form only lays these out.
  */
 import {
-  CLASS_NAMES, fareOf, samePlace, dateOf, daysBetween, formatDate, formatDateTime, formatRupees, getDailyRates, getEntitlement, localLeg, toMinutes,
+  CLASS_NAMES, fareOf, officersInRoom, splitShare, teamDiffs, samePlace, dateOf, daysBetween, formatDate, formatDateTime, formatRupees, getDailyRates, getEntitlement, localLeg, toMinutes,
   type Claim, type ClaimResult, type Journey, type Paise,
 } from '../../rules'
 
@@ -20,6 +20,10 @@ export interface FormRow {
   /** Halt at the place reached, until the next journey leaves it. */
   halt: { days: number; hours: number } | null
   purpose: string
+  /** The PNR or ticket number, so every member of a team shows the same one. */
+  pnr: string
+  /** Differs from the team trip (printed with a † and a footnote). */
+  differs: boolean
 }
 
 export interface PartB {
@@ -46,12 +50,14 @@ export interface TaForm {
   air: { agents: string } | null
   rail: boolean
   roadModes: string | null
-  hotels: { from: string; to: string; name: string; dailyRate: Paise; total: Paise }[]
+  hotels: { from: string; to: string; name: string; dailyRate: Paise; total: Paise; share?: string; differs?: true }[]
   hotelTotal: Paise
   higherClass: { date: string; from: string; to: string; mode: string; entitled: string; travelled: string; fare: Paise }[]
   railConnectedRoad: { date: string; from: string; to: string; fare: Paise }[]
   advance: Paise
   partB: PartB
+  /** A team trip: the team ID and this officer's seat, and whether any row differs from the team trip. */
+  team: { id: string; seat: number; size: number; differs: boolean } | null
 }
 
 const MODE_NAMES: Record<Journey['mode'], string> = { air: 'Air', train: 'Train', road: 'Road' }
@@ -114,6 +120,7 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
   const legs = [...claim.journeys].sort((a, b) => toMinutes(a.departure) - toMinutes(b.departure))
   const lineOf = new Map(result.lines.map((l) => [l.id, l]))
   const fareLine = (j: Journey) => lineOf.get(`fare:${j.id}`)
+  const diffs = teamDiffs(claim)
 
   const rows: FormRow[] = legs.map((j, i) => {
     const next = legs[i + 1]
@@ -130,6 +137,8 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
       km: j.mode === 'road' && MILEAGE_KINDS.includes(j.travelClass) && j.km !== undefined ? String(j.km) : '',
       halt: gap > 0 ? { days: Math.floor(gap / 1440), hours: Math.floor((gap % 1440) / 60) } : null,
       purpose: home ? 'Return to headquarters' : (claim.other.purpose ?? ''),
+      pnr: j.ticketNo.trim(),
+      differs: diffs.journeys[j.id] !== undefined,
     }
   })
 
@@ -138,9 +147,14 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
 
   const hotels = claim.hotelStays.map((s) => {
     const nights = Math.max(1, daysBetween(s.checkIn, s.checkOut))
+    // In a shared room the officer's own share is what is claimed.
+    const n = officersInRoom(s)
+    const room = splitShare(s.amountPaid, n)
     return {
       from: formatDate(s.checkIn), to: formatDate(s.checkOut), name: `${s.hotelName}, ${s.city}`,
-      dailyRate: Math.round(s.amountPaid / nights), total: s.amountPaid + (s.gstPaid ?? 0),
+      dailyRate: Math.round(room / nights), total: room + splitShare(s.gstPaid ?? 0, n),
+      ...(n > 1 ? { share: `1/${n} of bill${s.billNo?.trim() ? ` ${s.billNo.trim()}` : ''}` } : {}),
+      ...(diffs.hotels[s.id] ? { differs: true as const } : {}),
     }
   })
 
@@ -172,7 +186,14 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
   const da = [...byRate].sort((a, b) => b[0] - a[0]).map(([rate, days]) => ({ days, rate, amount: rate * days }))
 
   const net = result.netPayable
+  const team = claim.team
+    ? {
+        id: claim.team.id, seat: claim.team.seat, size: claim.team.size,
+        differs: Object.keys(diffs.journeys).length + Object.keys(diffs.hotels).length + diffs.removed.length > 0,
+      }
+    : null
   return {
+    team,
     rows,
     air: airLegs.length > 0 ? { agents: unique(airLegs.map((j) => j.bookingAgent ?? '')).join(', ') } : null,
     rail: legs.some((j) => j.mode === 'train'),

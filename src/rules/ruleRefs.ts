@@ -6,7 +6,7 @@ export type RuleId =
   | 'LATE_CLAIM' | 'ADVANCE_15D' | 'BOARDING_PASS' | 'OVERLAP' | 'LEAVE_COMBINED' | 'TRAINING'
   | 'ROUTE_HQ' | 'OUTSIDE_TOUR' | 'ROAD_RAIL_CAP' | 'BUS_CLASS' | 'HOTEL_GST' | 'IMPLAUSIBLE_DATES' | 'CLAIM_DATE'
   | 'AIR_REPORTING' | 'LOCAL_JOURNEY' | 'LOCAL_WITHIN_8KM' | 'DEPT_VEHICLE' | 'HQ_SPELLING'
-  | 'HOTEL_SHARE' | 'HOTEL_ADULTS' | 'GROUP_TICKET'
+  | 'HOTEL_SHARE' | 'HOTEL_ADULTS' | 'GROUP_TICKET' | 'TEAM_DIFF'
 
 export interface RuleRef { title: string; source: string; para: string }
 
@@ -51,6 +51,7 @@ export const RULES: Record<RuleId, RuleRef> = {
   LOCAL_WITHIN_8KM: { title: 'Duty place within 8 km of the office', source: 'SR 71 and SR 46', para: '' },
   HOTEL_SHARE: { title: 'Shared room: own share, up to own limit', source: OM, para: 'para 2 E(i), E(ii)' },
   GROUP_TICKET: { title: 'One ticket for the team: own share, within the entitled class', source: OM, para: 'para 2 A(i), A(ii)' },
+  TEAM_DIFF: { title: 'Differs from the team trip', source: APP, para: '' },
   HOTEL_ADULTS: { title: 'More adults on the hotel bill than officers sharing', source: APP, para: '' },
 }
 

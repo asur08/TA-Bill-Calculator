@@ -1,7 +1,8 @@
 import { formatRupees, ruleLabel, type LineResult } from '../../rules'
 
 /** Every line of the bill: what was claimed, what is allowed, why, and the rule applied. */
-export function LinesTable({ lines, className }: { lines: LineResult[]; className?: string }) {
+/** `marked`: ids of lines that differ from the team trip, shown with a †. */
+export function LinesTable({ lines, className, marked }: { lines: LineResult[]; className?: string; marked?: ReadonlySet<string> }) {
   return (
     <table className={`lines ${className ?? ''}`} aria-label="Bill lines">
       <thead>
@@ -15,7 +16,7 @@ export function LinesTable({ lines, className }: { lines: LineResult[]; classNam
       <tbody>
         {lines.map((l) => (
           <tr key={l.id}>
-            <td data-label="Item">{l.label}</td>
+            <td data-label="Item">{l.label}{marked?.has(l.id) && ' †'}</td>
             <td data-label="Claimed" className="num">{formatRupees(l.claimed)}</td>
             <td data-label="Allowed" className="num">{formatRupees(l.allowed)}</td>
             <td data-label="Reason and rule">

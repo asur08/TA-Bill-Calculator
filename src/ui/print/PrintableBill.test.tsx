@@ -2,7 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import { describe, expect, test } from 'vitest'
 import { PrintableBill } from './PrintableBill'
 import { calculateClaim, DEFAULT_SETTINGS, ENGINE_VERSION, RATES_VERSION, type Claim } from '../../rules'
-import { journey, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
+import { journey, leaderClaim, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
+import { applyTeamTrip, teamTripOf } from '../../rules'
 
 const bill = (c: Claim) => render(<PrintableBill claim={c} result={calculateClaim(c, DEFAULT_SETTINGS)} />)
 
@@ -173,5 +174,48 @@ describe('no employee ID, and a department vehicle', () => {
     const partB = screen.getByRole('region', { name: /PART B/ })
     expect(within(partB).getByText(/Railways \/Air\/ Bus \/Steamer fare/).parentElement).toHaveTextContent('Rs 0.00')
     expect(within(partB).getByText(/Road Mileage for/).parentElement).toHaveTextContent('Rs 0.00')
+  })
+})
+
+describe('a team member\'s printed bill', () => {
+  const member = (): Claim => {
+    const c = applyTeamTrip(teamTripOf(leaderClaim()), 2, makeClaim({ journeys: [], hotelStays: [], localTaxi: [] }))
+    c.journeys = c.journeys.map((j) => ({ ...j, travelClass: j.mode === 'air' ? 'economy' : '3AC', farePaid: 500000, ticketNo: j.mode === 'air' ? 'PNR-ZX81Q' : 'PNR-TR77' }))
+    c.journeys[0] = { ...c.journeys[0], arrival: '2026-02-02T14:00' }
+    c.hotelStays = c.hotelStays.map((h) => ({ ...h, billAttached: true }))
+    return c
+  }
+
+  test('the changed journey carries a † and the footnote says what it means', () => {
+    bill(member())
+    const rows = within(screen.getByRole('table', { name: /Detail and purpose of journey/ })).getAllByRole('row').slice(4)
+    expect(rows[0].textContent).toContain('†')
+    expect(rows[1].textContent).not.toContain('†')
+    expect(screen.getAllByText('† differs from team trip').length).toBeGreaterThanOrEqual(1)
+  })
+
+  test('the PNR is printed on each journey', () => {
+    bill(member())
+    const table = screen.getByRole('table', { name: /Detail and purpose of journey/ })
+    expect(within(table).getByText(/PNR-ZX81Q/)).toBeInTheDocument()
+    expect(within(table).getByText(/PNR-TR77/)).toBeInTheDocument()
+  })
+
+  test('the hotel table shows the share of the bill', () => {
+    bill(member())
+    expect(screen.getByText(/1\/2 of bill HB-12/)).toBeInTheDocument()
+  })
+
+  test('the annexure names the team and the seat, and marks the changed line', () => {
+    bill(member())
+    expect(screen.getByText(/Team trip T-ABCD-EFGH, officer 2 of 3/)).toBeInTheDocument()
+    const lines = screen.getByRole('table', { name: 'Bill lines' })
+    expect(within(lines).getByText(/Fare Kochi to Delhi.*†/)).toBeInTheDocument()
+  })
+
+  test('a claim that is not a team trip has no marks and no team line', () => {
+    bill(test1Claim())
+    expect(screen.queryByText(/†/)).toBeNull()
+    expect(screen.queryByText(/Team trip/)).toBeNull()
   })
 })

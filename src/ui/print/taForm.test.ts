@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { rupeesInWords, splitRupees, taForm } from './taForm'
 import { calculateClaim, DEFAULT_SETTINGS, type Claim } from '../../rules'
-import { airJourney, journey, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
+import { airJourney, journey, leaderClaim, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
+import { applyTeamTrip, teamTripOf } from '../../rules'
 
 const form = (c: Claim) => taForm(c, calculateClaim(c, DEFAULT_SETTINGS))
 
@@ -150,5 +151,34 @@ describe('Part B: the Bill Section figures', () => {
     expect(b.net).toBe(-88100)
     expect(b.netInWords).toBe('Recoverable from the officer: Rupees Eight Hundred Eighty One only')
     expect(form(level5AirClaim()).partB.pending).toBe(1)
+  })
+})
+
+describe('a team trip on the printout', () => {
+  /** Officer 2's copy with one arrival changed from the team trip. */
+  const member = () => {
+    const c = applyTeamTrip(teamTripOf(leaderClaim()), 2, makeClaim({ journeys: [], hotelStays: [], localTaxi: [] }))
+    c.journeys = c.journeys.map((j) => ({ ...j, travelClass: j.mode === 'air' ? 'economy' : '3AC', farePaid: 500000, ticketNo: j.mode === 'air' ? 'PNR-ZX81Q' : 'PNR-TR77' }))
+    c.journeys[0] = { ...c.journeys[0], arrival: '2026-02-02T14:00' }
+    c.hotelStays = c.hotelStays.map((h) => ({ ...h, billAttached: true }))
+    return c
+  }
+
+  test('the PNR or ticket number is on every journey row', () => {
+    expect(form(member()).rows.map((r) => r.pnr)).toEqual(['PNR-ZX81Q', 'PNR-TR77'])
+    expect(form(test1Claim()).rows.every((r) => typeof r.pnr === 'string')).toBe(true)
+  })
+
+  test('rows that differ from the team trip are marked, and the footnote is asked for', () => {
+    const f = form(member())
+    expect(f.rows.map((r) => r.differs)).toEqual([true, false])
+    expect(f.team).toEqual({ id: 'T-ABCD-EFGH', seat: 2, size: 3, differs: true })
+    expect(form(test1Claim()).team).toBeNull()
+  })
+
+  test('a shared room shows the officer\'s share of the bill', () => {
+    const [h] = form(member()).hotels
+    expect(h).toMatchObject({ share: '1/2 of bill HB-12', total: 336000, dailyRate: 150000 })
+    expect(h).not.toHaveProperty('differs')
   })
 })
