@@ -1,5 +1,5 @@
 import {
-  AIR_CLASSES, CLASS_NAMES, journeyInputs, looksLikePlace, ROAD_KINDS, samePlace, TRAIN_CLASSES,
+  AIR_CLASSES, CLASS_NAMES, fareOf, formatRupees, journeyInputs, teamDiffs, looksLikePlace, ROAD_KINDS, samePlace, TRAIN_CLASSES,
   type Claim, type Journey, type Mode,
 } from '../../rules'
 import { newRowId } from '../claimFactory'
@@ -24,7 +24,9 @@ function classOptions(j: Journey): { value: string; label: string }[] {
     j.mode === 'air' ? AIR_CLASSES
     : j.mode === 'train' ? TRAIN_CLASSES.filter((c) => c !== 'EC' || j.trainType === 'premium')
     : ROAD_KINDS
-  return list.map((c) => ({ value: c, label: CLASS_NAMES[c] ?? c }))
+  const options = list.map((c) => ({ value: c, label: CLASS_NAMES[c] ?? c }))
+  // A journey from a team link comes without a class: each officer chooses their own.
+  return j.travelClass === '' ? [{ value: '', label: 'Choose your class' }, ...options] : options
 }
 
 const ENTITLED_FARE: Record<'higher' | 'l5air' | 'rail', string> = {
@@ -34,6 +36,7 @@ const ENTITLED_FARE: Record<'higher' | 'l5air' | 'rail', string> = {
 }
 
 export function JourneyRows({ claim, set, err }: Props) {
+  const diffs = teamDiffs(claim)
   const level = claim.officer.payLevel
   const hq = claim.officer.headquarters
   const placesId = useId()
@@ -76,6 +79,7 @@ export function JourneyRows({ claim, set, err }: Props) {
         return (
           <fieldset key={j.id} className="card">
             <legend>Journey {i + 1}</legend>
+            {diffs.journeys[j.id] && <p className="badge">{diffs.journeys[j.id] === 'added' ? 'not in team trip' : 'differs from team trip'}</p>}
             <div className="grid">
               <TextField required label="From" list={placesId} value={j.from} onChange={(v) => up({ from: v })} error={err(at('from'))} hint={hqNote(j.from)} />
               <TextField required label="To" list={placesId} value={j.to} onChange={(v) => up({ to: v })} error={err(at('to'))} hint={hqNote(j.to)} />
@@ -102,7 +106,7 @@ export function JourneyRows({ claim, set, err }: Props) {
                 error={err(at('arrival'))}
                 hint={j.mode === 'air' ? 'The scheduled landing time. If the flight landed more than 15 minutes late, enter the actual landing time.' : undefined}
               />
-              <MoneyField
+              {!j.groupTicket && <MoneyField
                 label="Fare paid (Rs)"
                 value={j.farePaid}
                 onChange={(v) => up({ farePaid: v })}
@@ -112,9 +116,37 @@ export function JourneyRows({ claim, set, err }: Props) {
                   : j.travelClass === 'deptVehicle' ? 'Nothing is paid for a journey in a department vehicle: leave this blank.'
                   : undefined
                 }
-              />
+              />}
               <TextField label="Ticket or PNR number" value={j.ticketNo} onChange={(v) => up({ ticketNo: v })} />
             </div>
+
+            {j.travelClass !== 'deptVehicle' && !mileageKind && (
+              <CheckField
+                label="One ticket for the whole team"
+                hint="One ticket (one PNR) bought for several officers. Each officer claims an equal share."
+                checked={!!j.groupTicket}
+                onChange={(v) => up({ groupTicket: v ? { total: 0, officers: claim.team?.size ?? 2 } : undefined })}
+              />
+            )}
+            {j.groupTicket && (
+              <div className="grid">
+                <MoneyField
+                  label="Total fare of the team ticket (Rs)"
+                  value={j.groupTicket.total}
+                  onChange={(v) => up({ groupTicket: { ...j.groupTicket!, total: v } })}
+                  error={err(at('groupTicket.total'))}
+                />
+                <NumberField
+                  label="Officers on the ticket"
+                  value={j.groupTicket.officers}
+                  onChange={(v) => up({ groupTicket: { ...j.groupTicket!, officers: v ?? 0 } })}
+                  error={err(at('groupTicket.officers'))}
+                />
+                {j.groupTicket.officers >= 2 && (
+                  <p className="share">Your share: {formatRupees(fareOf(j))} (1/{j.groupTicket.officers} of the ticket)</p>
+                )}
+              </div>
+            )}
 
             {j.mode === 'air' && (
               <div className="grid">

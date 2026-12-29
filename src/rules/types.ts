@@ -29,7 +29,8 @@ export interface Journey {
   from: string
   to: string
   mode: Mode
-  travelClass: AirClass | TrainClass | RoadKind
+  /** '' only while not chosen yet: a journey received in a team link comes without a class. */
+  travelClass: AirClass | TrainClass | RoadKind | ''
   departure: LocalDateTime
   arrival: LocalDateTime
   farePaid: Paise

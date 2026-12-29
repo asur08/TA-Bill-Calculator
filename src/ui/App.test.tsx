@@ -4,8 +4,9 @@ import { describe, expect, test, vi } from 'vitest'
 import App from './App'
 import { V1_CLAIM } from '../codec/v1fixtures'
 import { encodeBill, snapshotOf } from '../codec/codec'
-import { calculateClaim, DEFAULT_SETTINGS } from '../rules'
-import { test1Claim } from '../rules/fixtures'
+import { calculateClaim, DEFAULT_SETTINGS, teamTripOf } from '../rules'
+import { leaderClaim, test1Claim } from '../rules/fixtures'
+import { teamShare } from '../codec/teamLink'
 
 const billText = () => encodeBill({ v: 1, claim: test1Claim(), printed: snapshotOf(calculateClaim(test1Claim(), DEFAULT_SETTINGS)) })
 
@@ -230,5 +231,68 @@ describe('the checker keeps its bill while another screen is open', () => {
     await user.click(screen.getByRole('link', { name: 'Checker' }))
     expect(screen.getByRole('heading', { level: 2, name: 'Checker' })).toBeInTheDocument()
     expect(screen.getByText('No differences from the printed bill')).toBeInTheDocument()
+  })
+})
+
+describe('opening a team link', () => {
+  const link = () => {
+    const s = teamShare(teamTripOf(leaderClaim()), 'http://localhost/#/officer')
+    if (s.kind !== 'link') throw new Error('expected a link')
+    return s.link.slice(s.link.indexOf('#'))
+  }
+  const draft = () => JSON.parse(localStorage.getItem('ta.draft')!)
+
+  test('asks which officer you are, fills the shared part, and puts #/officer back in the address', async () => {
+    const user = userEvent.setup()
+    window.location.hash = link()
+    render(<App />)
+    expect(screen.getByText(/You are joining team trip T-ABCD-EFGH \(3 officers\)/)).toBeInTheDocument()
+    expect(window.location.hash).toBe('#/officer')
+    await user.selectOptions(screen.getByLabelText('Which officer are you?'), '2')
+    await user.click(screen.getByRole('button', { name: 'Join team trip' }))
+    const c = draft()
+    expect(c.team).toMatchObject({ id: 'T-ABCD-EFGH', seat: 2, size: 3 })
+    expect(c.journeys.map((j: { from: string }) => j.from)).toEqual(['Kochi', 'Delhi'])
+    expect(c.hotelStays.map((h: { id: string }) => h.id)).toEqual(['h1'])
+    expect(c.officer.name).toBe('')
+  })
+
+  test('with a claim already in the form: asks before replacing it, and keeps your officer details', async () => {
+    const user = userEvent.setup()
+    localStorage.setItem('ta.draft', JSON.stringify(test1Claim()))
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    window.location.hash = link()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Join team trip' }))
+    expect(confirm.mock.calls[0][0]).toMatch(/Replace your current claim/)
+    expect(draft().claimId).toBe(test1Claim().claimId)
+    await user.click(screen.getByRole('button', { name: 'Join team trip' }))
+    expect(draft().team.seat).toBe(1)
+    expect(draft().officer).toEqual(test1Claim().officer)
+    expect(draft().claimId).not.toBe(test1Claim().claimId)
+    confirm.mockRestore()
+  })
+
+  test('cancel leaves the claim as it was', async () => {
+    const user = userEvent.setup()
+    window.location.hash = link()
+    render(<App />)
+    await user.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(screen.queryByText(/You are joining team trip/)).toBeNull()
+    expect(localStorage.getItem('ta.draft')).toBeNull()
+  })
+
+  test('a damaged link says so and changes nothing', () => {
+    window.location.hash = '#/join/garbage%%'
+    render(<App />)
+    expect(screen.getByRole('alert')).toHaveTextContent('This team link is damaged or incomplete')
+    expect(window.location.hash).toBe('#/officer')
+  })
+
+  test('a link opened while the app is already open is picked up too', async () => {
+    render(<App />)
+    window.location.hash = link()
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    expect(await screen.findByText(/You are joining team trip T-ABCD-EFGH/)).toBeInTheDocument()
   })
 })

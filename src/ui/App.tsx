@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { openRegister } from '../register/register'
-import { calculateClaim, validateClaim } from '../rules'
+import { applyTeamTrip, calculateClaim, validateClaim } from '../rules'
+import { emptyClaim, newId, todayLocal } from './claimFactory'
+import { JoinTeam, useTeamLink } from './officer/JoinTeam'
 import { CheckerScreen } from './checker/CheckerScreen'
 import { OfficerForm } from './officer/OfficerForm'
 import { PfmsScreen } from './pfms/PfmsScreen'
@@ -27,6 +29,16 @@ export default function App() {
   const register = useMemo(() => openRegister(), [])
   useEffect(() => () => register.close(), [register])
   const [showAll, setShowAll] = useState(false)
+  const [joining, joinProblem, openTeam] = useTeamLink()
+
+  const join = (seat: number) => {
+    if (!joining) return
+    const hasClaim = claim.journeys.length + claim.hotelStays.length + claim.localTaxi.length > 0
+    if (hasClaim && !window.confirm('Replace your current claim with this team trip? Your journeys, hotel stays and taxi are replaced; your officer details are kept.')) return
+    setClaim(applyTeamTrip(joining, seat, { ...emptyClaim(todayLocal(), newId()), officer: claim.officer }))
+    openTeam(null)
+    setShowAll(false)
+  }
 
   const errors = validateClaim(claim)
 
@@ -63,7 +75,9 @@ export default function App() {
             <div className="toolbar">
               <button type="button" onClick={startNew}>Start new claim</button>
             </div>
-            <OfficerForm key={claim.claimId} claim={claim} onChange={setClaim} errors={errors} showAll={showAll} />
+            {joinProblem && <p role="alert" className="error-box">{joinProblem}</p>}
+            {joining && <JoinTeam trip={joining} onJoin={join} onCancel={() => openTeam(null)} />}
+            <OfficerForm key={claim.claimId} claim={claim} onChange={setClaim} errors={errors} showAll={showAll} onOpenTeam={(text) => openTeam(text)} />
             <div className="actions">
               <button type="button" className="primary" onClick={workOut}>Work out the bill</button>
             </div>

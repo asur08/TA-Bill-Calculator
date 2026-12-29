@@ -47,7 +47,7 @@ export function teamTripOf(claim: Claim): TeamTrip {
 export function applyTeamTrip(trip: TeamTrip, seat: number, blank: Claim): Claim {
   const journeys: Journey[] = trip.journeys.map((j) => ({
     // The class is the officer's own: left empty on purpose, so the form asks each member to choose it.
-    ...teamJourneyOf(j), travelClass: '' as Journey['travelClass'], ...(j.mode === 'train' ? { trainType: 'regular' as const } : {}), farePaid: 0, ticketNo: '',
+    ...teamJourneyOf(j), travelClass: '', ...(j.mode === 'train' ? { trainType: 'regular' as const } : {}), farePaid: 0, ticketNo: '',
   }))
   const hotelStays: HotelStay[] = trip.hotels
     .filter((h) => h.seats.includes(seat))
