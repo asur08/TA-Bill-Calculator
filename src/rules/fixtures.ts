@@ -101,3 +101,26 @@ export function level5AirClaim(): Claim {
     ],
   })
 }
+
+/** A claim with every box filled, the first officer's copy of a team trip of 3. */
+export function leaderClaim(): Claim {
+  return makeClaim({
+    officer: { name: 'Asha Menon', designation: 'Superintendent', employeeId: 'EMP-55501', payLevel: 9, basicPay: 6170000, headquarters: 'Kochi' },
+    journeys: [
+      airJourney({ id: 'j1', from: 'Kochi', to: 'Delhi', departure: '2026-02-02T09:00', arrival: '2026-02-02T12:30', reportingTime: '2026-02-02T07:30', travelClass: 'economy', farePaid: 812300, ticketNo: 'PNR-ZX81Q', bookingAgent: 'IRCTC', boardingPassAttached: true }),
+      trainJourney({ id: 'j2', from: 'Delhi', to: 'Kochi', departure: '2026-02-04T08:00', arrival: '2026-02-06T08:00', travelClass: '2AC', farePaid: 455500, ticketNo: 'PNR-TR77', groupTicket: { total: 1366500, officers: 3 } }),
+    ],
+    hotelStays: [
+      { id: 'h1', checkIn: '2026-02-02', checkOut: '2026-02-04', amountPaid: 600000, gstPaid: 72000, hotelName: 'Hotel A', city: 'Delhi', billAttached: true, billNo: 'HB-12', adultsOnBill: 2, seats: [1, 2] },
+    ],
+    localTaxi: [{ id: 't1', date: '2026-02-03', amount: 31700, vehicleNo: 'DL-1C-9911', km: 22 }],
+    other: { purpose: 'Search at M/s Example Traders', advance: 2500000, leaveCombined: false, onTraining: false },
+    team: {
+      id: 'T-ABCD-EFGH', size: 3, seat: 1, revision: 1,
+      base: {
+        v: 1, id: 'T-ABCD-EFGH', revision: 1, size: 3, journeys: [],
+        hotels: [{ id: 'h2', checkIn: '2026-02-02', checkOut: '2026-02-04', amountPaid: 450000, hotelName: 'Hotel A', city: 'Delhi', billNo: 'HB-13', seats: [3] }],
+      },
+    },
+  })
+}

@@ -74,6 +74,7 @@ const KEYS = [
   'allowed', 'roundTotal', 'xClass', 'enabled', 'applyMultiplier', 'citiesKey', 'hotelGstOnTop',
   'reportingTime', 'purpose', 'localJourney', 'localDutyKm', 'local', 'localKm',
   'billNo', 'adultsOnBill', 'roomOfficers', 'seats', 'groupTicket', 'total', 'officers',
+  'team', 'size', 'seat', 'revision', 'base', 'hotels',
 ]
 const CODE_OF = new Map(KEYS.map((k, i) => [k, '~' + i.toString(36)]))
 const KEY_OF = new Map(KEYS.map((k, i) => ['~' + i.toString(36), k]))
@@ -85,6 +86,10 @@ function renameKeys(v: unknown, table: Map<string, string>): unknown {
     Object.entries(v).map(([k, x]) => [table.get(k) ?? k, k === 'decisions' || k === '~' + KEYS.indexOf('decisions').toString(36) ? x : renameKeys(x, table)]),
   )
 }
+
+/** Shorten / restore the field names, as in a bill (also used by the team link). */
+export const shortKeys = (v: unknown) => renameKeys(v, CODE_OF)
+export const longKeys = (v: unknown) => renameKeys(v, KEY_OF)
 
 export function encodeBill(p: BillPayload): string {
   return PREFIX + LZString.compressToBase64(JSON.stringify(renameKeys(p, CODE_OF)))
@@ -115,6 +120,24 @@ const rec = (p: Pred): Pred => (v) => isObj(v) && Object.values(v).every(p)
 const oneOf = (...xs: string[]): Pred => (v) => typeof v === 'string' && xs.includes(v)
 const obj = (shape: Record<string, Pred>): Pred => (v) => isObj(v) && Object.entries(shape).every(([k, p]) => p(v[k]))
 
+const whole = (lo: number, hi: number): Pred => (v) => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi
+const money: Pred = (v) => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 1e12
+
+/** The shared part of a team trip, checked field by field (it may come from a link anyone could have changed). */
+export const teamTripShape: Pred = (v) => {
+  if (!obj({ v: (x) => x === 1, id: str, revision: whole(1, 1e6), size: whole(2, 6), purpose: opt(str) })(v)) return false
+  const size = (v as { size: number }).size
+  const seat = whole(1, size)
+  return obj({
+    journeys: arr(obj({ id: str, from: str, to: str, mode: oneOf('air', 'train', 'road'), departure: str, arrival: str, reportingTime: opt(str) })),
+    hotels: arr(obj({
+      id: str, checkIn: str, checkOut: str, hotelName: str, city: str, amountPaid: money, gstPaid: opt(money),
+      billNo: opt(str), adultsOnBill: opt(whole(1, 10)),
+      seats: (x) => Array.isArray(x) && x.length > 0 && x.every(seat) && new Set(x).size === x.length,
+    })),
+  })(v)
+}
+
 const claimShape = obj({
   schemaVersion: (v) => v === CLAIM_SCHEMA_VERSION, kind: oneOf('tour'), claimId: str, createdOn: str, submittedOn: str,
   officer: obj({ name: str, designation: str, employeeId: str, payLevel: level, basicPay: num, headquarters: str }),
@@ -135,6 +158,7 @@ const claimShape = obj({
     purpose: opt(str),
   }),
   decisions: rec(oneOf('allow', 'restrict')),
+  team: opt(obj({ id: str, size: num, seat: num, revision: num, base: teamTripShape })),
 })
 
 const printedShape = obj({

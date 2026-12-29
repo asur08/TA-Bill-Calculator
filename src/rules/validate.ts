@@ -2,6 +2,7 @@
 import { daysBetween, formatDate, isLocalDate, isLocalDateTime, toMinutes } from './datetime'
 import { EARLIEST_RATE_DATE } from './rates'
 import { MAX_ADULTS_ON_BILL, MAX_SHARING } from './share'
+import { MAX_TEAM, MIN_TEAM } from './team'
 import { AIR_CLASSES, ROAD_KINDS, TRAIN_CLASSES, type Claim, type ValidationError } from './types'
 
 const blank = (s: string | undefined) => !s || s.trim() === ''
@@ -88,6 +89,11 @@ export function validateClaim(claim: Claim): ValidationError[] {
     if (daysBetween(first.slice(0, 10), last.slice(0, 10)) > MAX_SPAN_DAYS) err('journeys', 'The journeys span more than a year. Check the dates')
   }
 
+  if (claim.team) {
+    const t = claim.team
+    if (!Number.isInteger(t.size) || t.size < MIN_TEAM || t.size > MAX_TEAM) err('team.size', `A team has ${MIN_TEAM} to ${MAX_TEAM} officers`)
+    else if (!Number.isInteger(t.seat) || t.seat < 1 || t.seat > t.size) err('team.seat', `Pick your seat, 1 to ${t.size}`)
+  }
   unique(claim.hotelStays, 'hotelStays')
   claim.hotelStays.forEach((s, i) => {
     const at = (f: string) => `hotelStays.${i}.${f}`
@@ -105,8 +111,10 @@ export function validateClaim(claim: Claim): ValidationError[] {
     const whole = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi
     if (s.roomOfficers !== undefined && !whole(s.roomOfficers, 1, MAX_SHARING)) err(at('roomOfficers'), `Officers in the room: a whole number from 1 to ${MAX_SHARING}`)
     if (s.adultsOnBill !== undefined && !whole(s.adultsOnBill, 1, MAX_ADULTS_ON_BILL)) err(at('adultsOnBill'), `Adults on the bill: a whole number from 1 to ${MAX_ADULTS_ON_BILL}`)
-    if (s.seats !== undefined && (s.seats.some((n) => !whole(n, 1, MAX_SHARING)) || new Set(s.seats).size !== s.seats.length)) {
-      err(at('seats'), 'Pick each officer in the room once')
+    if (s.seats !== undefined) {
+      const size = claim.team?.size ?? MAX_SHARING
+      if (s.seats.some((n) => !whole(n, 1, size)) || new Set(s.seats).size !== s.seats.length) err(at('seats'), 'Pick each officer in the room once')
+      else if (claim.team && !s.seats.includes(claim.team.seat)) err(at('seats'), 'You must be one of the officers in your own room')
     }
   })
 

@@ -117,6 +117,27 @@ export interface Claim {
   localTaxi: TaxiDay[]
   other: OtherDetails
   decisions: Record<string, Decision>
+  /** A team trip: which team, how many officers, this officer's seat, and the shared part as last shared or received. */
+  team?: TeamInfo
+}
+
+export interface TeamInfo { id: string; size: number; seat: number; revision: number; base: TeamTrip }
+
+/** A journey as shared with the team: no class, fare or ticket. */
+export type TeamJourney = Pick<Journey, 'id' | 'from' | 'to' | 'mode' | 'departure' | 'arrival' | 'reportingTime'>
+/** A room as shared with the team, with the seats of the officers in it. */
+export type TeamHotel =
+  Pick<HotelStay, 'id' | 'checkIn' | 'checkOut' | 'hotelName' | 'city' | 'amountPaid' | 'gstPaid' | 'billNo' | 'adultsOnBill'> & { seats: number[] }
+
+/** The shared part of a team trip, as it travels in the team link or file. Nothing personal is in it. */
+export interface TeamTrip {
+  v: 1
+  id: string
+  revision: number
+  size: number
+  purpose?: string
+  journeys: TeamJourney[]
+  hotels: TeamHotel[]
 }
 
 export type LineCategory = 'fare' | 'food' | 'hotel' | 'taxi'

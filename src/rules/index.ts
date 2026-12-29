@@ -18,6 +18,7 @@ export {
 export { DESIGNATIONS, designationNamed, type Designation } from './designations'
 export { RULES, ruleLabel } from './ruleRefs'
 export { samePlace, looksLikePlace } from './place'
+export { applyTeamTrip, newTeamId, teamHotelOf, teamJourneyOf, teamTripOf, MAX_TEAM, MIN_TEAM } from './team'
 export { fareOf, groupTicketText, officersInRoom, splitShare, MAX_SHARING, MAX_ADULTS_ON_BILL } from './share'
 export { claimSummary, type ClaimSummary, type SummaryRow } from './summary'
 export { DEFAULT_SETTINGS, isXClassCity } from './settings'
