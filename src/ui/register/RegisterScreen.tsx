@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { RegisterEntry } from '../../register/entry'
 import { findRegisterOverlaps, findSharedDays } from '../../register/overlap'
 import type { Register } from '../../register/register'
+import { roomIssues } from '../../register/roomChecks'
 import { formatRupees } from '../../rules'
 import { todayLocal } from '../claimFactory'
 import { formatDateTime } from '../format'
@@ -20,6 +21,8 @@ export function RegisterScreen({ register }: { register: Register }) {
     return () => { on = false }
   }, [register])
 
+  const rooms = entries ? roomIssues(entries) : []
+
   const exportExcel = async () => {
     if (!entries) return
     try {
@@ -36,6 +39,12 @@ export function RegisterScreen({ register }: { register: Register }) {
       <p>Bills passed by the accounts section on this computer. The register is kept in this browser only.</p>
       {problem && <p role="alert" className="error">{problem}</p>}
       {entries && entries.length === 0 && <p>No bills have been passed in this browser yet.</p>}
+      {rooms.length > 0 && (
+        <section className="error-box" aria-label="Hotel bills to check">
+          <h3>Hotel bills to check</h3>
+          <ul>{rooms.map((r) => <li key={r.kind + r.billNo + r.claimIds.join()}>{r.message}: {r.claimIds.join(', ')}</li>)}</ul>
+        </section>
+      )}
       {entries && entries.length > 0 && (
         <table className="lines" aria-label="Passed bills">
           <thead>
@@ -58,6 +67,9 @@ export function RegisterScreen({ register }: { register: Register }) {
                   <td data-label="Warnings" className="num">{e.warningCount}</td>
                   <td data-label="Notes">
                     {overlaps.length > 0 && <span className="error">Overlaps with {overlaps.map((o) => o.claimId).join(', ')}</span>}
+                    {[...new Set(rooms.filter((r) => r.claimIds.includes(e.claimId)).map((r) => r.billNo))].map((no) => (
+                      <span key={no} className="error">Hotel bill {no} also claimed by another officer</span>
+                    ))}
                     {shared.length > 0 && <span className="note">Shares a day with {shared.map((o) => o.entry.claimId).join(', ')}</span>}
                   </td>
                 </tr>

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { buildRegisterWorkbook, downloadRegister, registerFileName } from './excel'
 import { entryFrom, type RegisterEntry } from './entry'
 import { calculateClaim, DEFAULT_SETTINGS } from '../rules'
-import { test1Claim } from '../rules/fixtures'
+import { leaderClaim, test1Claim } from '../rules/fixtures'
 import type { Claim } from '../rules'
 
 const entryOf = (c: Claim, at = '2026-01-25T10:30'): RegisterEntry => entryFrom(c, calculateClaim(c, DEFAULT_SETTINGS), at)
@@ -22,14 +22,21 @@ describe('the Register sheet', () => {
     expect(wb.SheetNames).toEqual(['Register', 'Lines'])
     expect(rows(wb, 'Register')[0]).toEqual([
       'Claim ID', 'Passed on', 'Employee ID', 'Name', 'Designation', 'Pay level', 'Tour from', 'Tour to',
-      'Total claimed (Rs)', 'Total allowed (Rs)', 'Advance (Rs)', 'Net payable (Rs)', 'Warnings',
+      'Total claimed (Rs)', 'Total allowed (Rs)', 'Advance (Rs)', 'Net payable (Rs)', 'Warnings', 'Team ID', 'Seat',
     ])
+  })
+
+  test('a team member\'s bill has the team ID and seat; others leave them blank', () => {
+    const wb = roundTrip([entryOf({ ...test1Claim(), claimId: 'TA-TEAM', team: leaderClaim().team }), entryOf(test1Claim())])
+    const [, team, solo] = rows(wb, 'Register')
+    expect(team.slice(13)).toEqual(['T-ABCD-EFGH', 1])
+    expect(solo.slice(13).filter((x) => x !== undefined && x !== '')).toEqual([])
   })
 
   test('spec test 1: one row, with Rs 5119 in the allowed column as a number', () => {
     const wb = roundTrip([entryOf(test1Claim())])
     const [, row] = rows(wb, 'Register')
-    expect(row).toEqual(['TA-TEST-0001', '25.01.2026 10:30', 'E1001', 'Test Officer', 'Superintendent', 7, '18.01.2026 14:00', '20.01.2026 10:00', 5700, 5119, 0, 5119, expect.any(Number)])
+    expect(row).toEqual(['TA-TEST-0001', '25.01.2026 10:30', 'E1001', 'Test Officer', 'Superintendent', 7, '18.01.2026 14:00', '20.01.2026 10:00', 5700, 5119, 0, 5119, expect.any(Number), '', ''])
     expect(wb.Sheets.Register.J2.t).toBe('n')
     expect(wb.Sheets.Register.J2.v).toBe(5119)
   })
@@ -68,7 +75,7 @@ describe('the Lines sheet', () => {
   test('one row per line with the claim ID, item, date, amounts, reason and rule', () => {
     const wb = roundTrip([entryOf(test1Claim())])
     const lines = rows(wb, 'Lines')
-    expect(lines[0]).toEqual(['Claim ID', 'Item', 'Date', 'Claimed (Rs)', 'Allowed (Rs)', 'Reason', 'Rule'])
+    expect(lines[0]).toEqual(['Claim ID', 'Item', 'Date', 'Claimed (Rs)', 'Allowed (Rs)', 'Reason', 'Rule', 'Room share'])
     expect(lines).toHaveLength(1 + 9)
     const hotel = lines.find((r) => String(r[1]).startsWith('Hotel'))!
     expect(hotel[0]).toBe('TA-TEST-0001')
@@ -76,6 +83,15 @@ describe('the Lines sheet', () => {
     expect(hotel.slice(3, 5)).toEqual([2400, 1875])
     expect(String(hotel[5])).toMatch(/2 nights × limit/)
     expect(String(hotel[6])).toBe('Hotel limit — DoE OM 19030/1/2017-E.IV dt 13.07.2017, para 2 E(i), E(ii)')
+  })
+
+  test('a shared room\'s line says whose share it is: 1/2 of bill HB-12, Rs 2,400.00', () => {
+    const c = test1Claim()
+    c.hotelStays[0] = { ...c.hotelStays[0], billNo: 'HB-12', roomOfficers: 2 }
+    const hotel = rows(roundTrip([entryOf(c)]), 'Lines').find((r) => String(r[1]).startsWith('Hotel'))!
+    expect(hotel[7]).toBe('1/2 of bill HB-12, Rs 2,400.00')
+    const fare = rows(roundTrip([entryOf(c)]), 'Lines').find((r) => String(r[1]).startsWith('Fare'))!
+    expect(fare[7] ?? '').toBe('')
   })
 
   test('the lines are the ones passed, not recalculated later', () => {

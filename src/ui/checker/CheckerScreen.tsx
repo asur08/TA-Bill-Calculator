@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { compareWithPrinted, decodeBill, type PrintedSnapshot } from '../../codec/codec'
 import { entryFrom, sameClaimContent, type RegisterEntry } from '../../register/entry'
 import { findRegisterOverlaps, findSharedDays } from '../../register/overlap'
+import { roomIssues } from '../../register/roomChecks'
 import type { Register } from '../../register/register'
 import { calculateClaim, formatDate, type Claim, type Decision, type Settings } from '../../rules'
 import { nowLocal } from '../claimFactory'
@@ -121,6 +122,9 @@ export function CheckerScreen({ settings, register, active = true }: { settings:
       }
       for (const o of findRegisterOverlaps(saved, entry)) {
         issues.push(`This officer already has bill ${o.claimId} with overlapping dates (${formatDateTime(o.tourStart)} to ${formatDateTime(o.tourEnd)}).`)
+      }
+      for (const r of roomIssues([...saved, entry]).filter((x) => x.claimIds.includes(entry.claimId))) {
+        issues.push(`${r.message}. Other bills: ${r.claimIds.filter((id) => id !== entry.claimId).join(', ')}.`)
       }
       if (issues.length > 0) setConfirm({ entry, issues })
       else await save(entry)

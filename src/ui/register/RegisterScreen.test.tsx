@@ -60,6 +60,21 @@ describe('RegisterScreen', () => {
     expect(row('TA-C')).not.toHaveTextContent('Overlaps')
   })
 
+  test('a hotel bill claimed by more officers than shared the room is warned above the list and marked', async () => {
+    const register = freshRegister()
+    const withBill = (id: string, emp: string) => {
+      const c = test1Claim()
+      return { ...c, claimId: id, officer: { ...c.officer, employeeId: emp }, hotelStays: c.hotelStays.map((h) => ({ ...h, billNo: 'HB-12' })) }
+    }
+    await register.add(entryOf(withBill('TA-A', 'E1'), '2026-01-26T09:00'))
+    await register.add(entryOf(withBill('TA-B', 'E2'), '2026-01-27T09:00'))
+    render(<RegisterScreen register={register} />)
+    const box = await screen.findByRole('region', { name: 'Hotel bills to check' })
+    expect(box).toHaveTextContent('Hotel bill HB-12 (Hotel Test, Bengaluru) is claimed by 2 officers, but at most 1 shared the room: TA-B, TA-A')
+    const table = screen.getByRole('table', { name: 'Passed bills' })
+    expect(within(table).getAllByText('Hotel bill HB-12 also claimed by another officer')).toHaveLength(2)
+  })
+
   test('tours that share a calendar day without overlapping are noted too', async () => {
     const register = freshRegister()
     await register.add(entryOf({ ...test1Claim(), claimId: 'TA-A' }, '2026-01-26T09:00'))

@@ -318,6 +318,22 @@ describe('bills that cannot be trusted or that clash with the register', () => {
     expect(await register.list()).toHaveLength(1)
   })
 
+  test('a hotel bill already claimed in full by another officer asks for a confirmation that says so', async () => {
+    const register = freshRegister()
+    const withBill = (id: string, emp: string) => {
+      const c = test1Claim()
+      return { ...c, claimId: id, officer: { ...c.officer, employeeId: emp, name: emp }, hotelStays: c.hotelStays.map((h) => ({ ...h, billNo: 'HB-12' })) }
+    }
+    const first = withBill('TA-FIRST', 'E2001')
+    await register.add(entryFrom(first, calculateClaim(first, DEFAULT_SETTINGS), '2026-01-26T09:00'))
+    renderChecker(DEFAULT_SETTINGS, register)
+    openFile(textFor(withBill('TA-SECOND', 'E2002')))
+    await userEvent.click(await screen.findByRole('button', { name: 'Pass bill' }))
+    const panel = await screen.findByRole('alertdialog')
+    expect(panel).toHaveTextContent('Hotel bill HB-12 (Hotel Test, Bengaluru) is claimed by 2 officers, but at most 1 shared the room')
+    expect(panel).toHaveTextContent('add up to 200% of the bill')
+  })
+
   test('a tour that starts on the day another one ended asks for a confirmation that names the shared day', async () => {
     const register = freshRegister()
     const first = { ...test1Claim(), claimId: 'TA-FIRST' }
