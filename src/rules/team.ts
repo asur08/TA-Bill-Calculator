@@ -40,7 +40,7 @@ export function teamTripOf(claim: Claim): TeamTrip {
     journeys: claim.journeys.map(teamJourneyOf),
     hotels: [...own, ...others.map((h) => teamHotelOf(h, team.seat))],
   }
-  return sameContent(trip, team.base) ? { ...trip, revision: team.base.revision } : { ...trip, revision: team.base.revision + 1 }
+  return sameContent(trip, team.base) && team.base.revision > 0 ? { ...trip, revision: team.base.revision } : { ...trip, revision: team.base.revision + 1 }
 }
 
 /** A member's own copy: the shared journeys and the member's rooms filled in, every personal box left as in `blank`. */
@@ -77,7 +77,8 @@ export const hotelName = (h: { hotelName: string; city: string; checkIn: string;
 export function teamDiffs(claim: Claim): TeamDiffs {
   const out: TeamDiffs = { journeys: {}, hotels: {}, removed: [] }
   const team = claim.team
-  if (!team) return out
+  // Revision 0: the first officer has not shared the trip yet, so there is nothing to differ from.
+  if (!team || team.base.revision === 0) return out
   const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
   const baseJ = new Map(team.base.journeys.map((j) => [j.id, j]))
   for (const j of claim.journeys) {

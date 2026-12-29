@@ -36,6 +36,11 @@ describe('what differs from the team trip', () => {
   test('rooms the officer was not in are not counted as removed', () => {
     expect(teamDiffs(member()).removed).toEqual([])
   })
+  test('a team trip not shared yet: nothing to differ from', () => {
+    const c = leaderClaim()
+    c.team = { ...c.team!, revision: 0, base: { ...c.team!.base, revision: 0, journeys: [], hotels: [] } }
+    expect(teamDiffs(c)).toEqual({ journeys: {}, hotels: {}, removed: [] })
+  })
   test('not a team trip: nothing', () => {
     expect(teamDiffs(makeClaim())).toEqual({ journeys: {}, hotels: {}, removed: [] })
   })

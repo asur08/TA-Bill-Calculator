@@ -36,6 +36,11 @@ describe('the shared part of a team trip', () => {
   })
 })
 
+test('the first share is revision 1, even of an empty trip', () => {
+  const c = makeClaim({ journeys: [], hotelStays: [], team: { id: 'T-1', size: 2, seat: 1, revision: 0, base: { v: 1, id: 'T-1', revision: 0, size: 2, journeys: [], hotels: [] } } })
+  expect(teamTripOf(c).revision).toBe(1)
+})
+
 describe('a member opening the team trip', () => {
   const trip = (): TeamTrip => teamTripOf(leaderClaim())
   const blank = (): Claim => makeClaim({ officer: { name: '', designation: '', employeeId: '', payLevel: 7, basicPay: 0, headquarters: '' }, journeys: [], hotelStays: [], localTaxi: [] })
