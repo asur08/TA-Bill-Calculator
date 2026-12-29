@@ -71,6 +71,11 @@ export function validateClaim(claim: Claim): ValidationError[] {
     if (!classes.includes(j.travelClass)) err(at('travelClass'), 'Choose a class that suits the mode of travel')
     else if (j.travelClass === 'EC' && j.trainType !== 'premium') err(at('travelClass'), 'Executive class is only on Premium, Shatabdi, Rajdhani and similar trains')
     money(at('farePaid'), j.farePaid, 'Fare paid')
+    if (j.groupTicket) {
+      money(at('groupTicket.total'), j.groupTicket.total, 'Total of the team ticket')
+      const n = j.groupTicket.officers
+      if (!Number.isInteger(n) || n < 2 || n > MAX_SHARING) err(at('groupTicket.officers'), `Officers on the ticket: a whole number from 2 to ${MAX_SHARING}`)
+    }
     if (j.entitledClassFare !== undefined) money(at('entitledClassFare'), j.entitledClassFare, 'Entitled-class fare')
     if (j.notifiedRatePerKm !== undefined) money(at('notifiedRatePerKm'), j.notifiedRatePerKm, 'Rate per km')
     if (j.km !== undefined && !(typeof j.km === 'number' && Number.isFinite(j.km) && j.km >= 0)) err(at('km'), 'Km must be zero or more')

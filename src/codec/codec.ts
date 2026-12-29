@@ -73,7 +73,7 @@ const KEYS = [
   'leaveCombined', 'onTraining', 'decisions', 'engineVersion', 'ratesVersion', 'settings', 'totalAllowed', 'lines',
   'allowed', 'roundTotal', 'xClass', 'enabled', 'applyMultiplier', 'citiesKey', 'hotelGstOnTop',
   'reportingTime', 'purpose', 'localJourney', 'localDutyKm', 'local', 'localKm',
-  'billNo', 'adultsOnBill', 'roomOfficers', 'seats',
+  'billNo', 'adultsOnBill', 'roomOfficers', 'seats', 'groupTicket', 'total', 'officers',
 ]
 const CODE_OF = new Map(KEYS.map((k, i) => [k, '~' + i.toString(36)]))
 const KEY_OF = new Map(KEYS.map((k, i) => ['~' + i.toString(36), k]))
@@ -123,6 +123,7 @@ const claimShape = obj({
     bookingAgent: opt(str), boardingPassAttached: opt(bool), entitledClassFare: opt(num), airPermission: opt(oneOf('yes', 'no')),
     km: opt(num), notifiedRatePerKm: opt(num), trainType: opt(oneOf('regular', 'premium')), railConnected: opt(bool),
     reportingTime: opt(str), local: opt(bool), localKm: opt(num),
+    groupTicket: opt(obj({ total: num, officers: num })),
   })),
   hotelStays: arr(obj({
     id: str, checkIn: str, checkOut: str, amountPaid: num, hotelName: str, city: str, billAttached: bool, gstPaid: opt(num),

@@ -6,7 +6,7 @@
  * journey, hotel, camp-station and food rows follow a published guide and may differ a little from PFMS.
  */
 import {
-  CLASS_NAMES, daysBetween, formatRupees, samePlace, type Claim, type ClaimResult, type Journey, type Paise,
+  CLASS_NAMES, daysBetween, fareOf, formatRupees, samePlace, type Claim, type ClaimResult, type Journey, type Paise,
 } from '../../rules'
 
 /** One thing to type or pick in PFMS. An empty `value` means this app does not have it. */
@@ -118,7 +118,7 @@ export function pfmsSheet(claim: Claim, result: ClaimResult): PfmsSheet {
       { label: 'Travel class', value: m.travelClass, ...(m.warning ? { note: m.warning } : {}) },
       {
         label: 'Amount to claim', value: plain(allowed),
-        ...(line && allowed !== j.farePaid ? { note: `${j.farePaid > 0 ? `${formatRupees(j.farePaid)} was paid. ` : ''}${line.reason}` } : {}),
+        ...(line && allowed !== fareOf(j) ? { note: `${fareOf(j) > 0 ? `${formatRupees(fareOf(j))} was paid. ` : ''}${line.reason}` } : {}),
       },
     ]
     return { title: `Journey ${i + 1}: ${j.from} to ${j.to}`, items, warning: m.warning }

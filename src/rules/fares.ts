@@ -2,6 +2,7 @@
 import { dateOf, isLocalDateTime } from './datetime'
 import { formatRupees } from './money'
 import { roadFare } from './mileage'
+import { fareOf, groupTicketText } from './share'
 import {
   AIR_CLASS_ORDER, AUTHORISED_AIR_AGENTS, EARLIEST_RATE_DATE, getEntitlement, TRAIN_CLASS_ORDER,
 } from './rates'
@@ -40,7 +41,11 @@ export function fareLines(claim: Claim): { lines: LineResult[]; flags: Flag[]; w
   const decisionFor = (f: Flag): Decision => claim.decisions[f.id] ?? f.provisional
   const settle = (f: Flag): Flag => ({ ...f, decided: claim.decisions[f.id] })
 
-  for (const j of claim.journeys) {
+  for (const entered of claim.journeys) {
+    // On one ticket for the team the officer's fare is the share; every check below then works on the share.
+    const j: Journey = entered.groupTicket ? { ...entered, farePaid: fareOf(entered) } : entered
+    const shared = groupTicketText(entered)
+    const share = (reason: string) => (shared ? `${shared[0].toUpperCase()}${shared.slice(1)}. ${reason}` : reason)
     const date = dateOf(j.departure)
     const id = `fare:${j.id}`
     const label = `Fare ${j.from} to ${j.to} (${nameOf(j.travelClass)})`
@@ -49,7 +54,7 @@ export function fareLines(claim: Claim): { lines: LineResult[]; flags: Flag[]; w
     if (j.mode === 'road') {
       const r = roadFare(j, level)
       warnings.push(...r.warnings)
-      lines.push({ id, category: 'fare', date, label, claimed: j.farePaid > 0 ? j.farePaid : r.allowed, allowed: r.allowed, reason: r.reason, ruleId: r.ruleId })
+      lines.push({ id, category: 'fare', date, label, claimed: j.farePaid > 0 ? j.farePaid : r.allowed, allowed: r.allowed, reason: share(r.reason), ruleId: r.ruleId })
       continue
     }
 
@@ -135,7 +140,11 @@ export function fareLines(claim: Claim): { lines: LineResult[]; flags: Flag[]; w
     }
 
     flags.push(...myFlags)
-    lines.push({ id, category: 'fare', date, label, claimed: j.farePaid, allowed: amount, reason, ruleId: myFlags.length && ruleId === 'FARE_ENTITLED' ? myFlags[0].ruleId : ruleId, flagId: myFlags[0]?.id })
+    const plain = ruleId === 'FARE_ENTITLED'
+    lines.push({
+      id, category: 'fare', date, label, claimed: j.farePaid, allowed: amount, reason: share(reason),
+      ruleId: myFlags.length && plain ? myFlags[0].ruleId : plain && shared ? 'GROUP_TICKET' : ruleId, flagId: myFlags[0]?.id,
+    })
   }
 
   return { lines, flags, warnings }

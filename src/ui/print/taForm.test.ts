@@ -52,6 +52,11 @@ describe('Part A, item 5: one row per journey', () => {
     expect(r).toMatchObject({ mode: 'Road, Own car', km: '150', fare: null })
   })
 
+  test('on one ticket for the team, the fare column shows the officer\'s share', () => {
+    const c = makeClaim({ officer: { payLevel: 9 }, journeys: [journey({ travelClass: '2AC', trainType: 'regular', groupTicket: { total: 900000, officers: 3 } })] })
+    expect(form(c).rows[0].fare).toEqual({ rs: '3,000', ps: '00' })
+  })
+
   test('a halt of more than a day is shown in days and hours', () => {
     const c = makeClaim({ journeys: [
       journey({ id: 'a', from: 'Kochi', to: 'Delhi', departure: '2026-02-01T08:00', arrival: '2026-02-01T12:00' }),

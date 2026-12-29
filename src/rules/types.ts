@@ -33,6 +33,8 @@ export interface Journey {
   departure: LocalDateTime
   arrival: LocalDateTime
   farePaid: Paise
+  /** One ticket bought for the whole team: its total and the officers on it. The officer's fare is then the equal share. */
+  groupTicket?: { total: Paise; officers: number }
   ticketNo: string
   // air
   /** Scheduled reporting time at the airport, from the ticket: time away starts here for a flight (SR 71 note 1). */

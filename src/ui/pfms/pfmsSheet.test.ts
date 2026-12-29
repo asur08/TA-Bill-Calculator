@@ -6,6 +6,15 @@ import { pfmsFileName, pfmsMode, pfmsSheet } from './pfmsSheet'
 const sheet = (c: Claim) => pfmsSheet(c, calculateClaim(c, DEFAULT_SETTINGS))
 const value = (items: { label: string; value: string }[], label: string) => items.find((i) => i.label === label)?.value
 
+describe('one ticket for the team on the PFMS sheet', () => {
+  test('the amount is the share, with no note that a different amount was paid', () => {
+    const c = makeClaim({ officer: { payLevel: 9 }, journeys: [journey({ travelClass: '2AC', trainType: 'regular', groupTicket: { total: 900000, officers: 3 } })] })
+    const item = sheet(c).journeys.rows[0].items.find((i) => i.label === 'Amount to claim')!
+    expect(item.value).toBe('3000.00')
+    expect(item).not.toHaveProperty('note')
+  })
+})
+
 describe('mode and class in PFMS\'s own words', () => {
   const j = (o: Parameters<typeof journey>[0]) => journey(o)
   test('air', () => {

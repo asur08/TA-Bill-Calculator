@@ -3,7 +3,7 @@
  * (Part A items 5 to 12, Part B). Pure: the printed form only lays these out.
  */
 import {
-  CLASS_NAMES, samePlace, dateOf, daysBetween, formatDate, formatDateTime, formatRupees, getDailyRates, getEntitlement, localLeg, toMinutes,
+  CLASS_NAMES, fareOf, samePlace, dateOf, daysBetween, formatDate, formatDateTime, formatRupees, getDailyRates, getEntitlement, localLeg, toMinutes,
   type Claim, type ClaimResult, type Journey, type Paise,
 } from '../../rules'
 
@@ -126,7 +126,7 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
       arrival: formatDateTime(j.arrival),
       to: j.to,
       mode: `${MODE_NAMES[j.mode]}, ${nameOf(j.travelClass)}`,
-      fare: j.farePaid > 0 ? splitRupees(j.farePaid) : null,
+      fare: fareOf(j) > 0 ? splitRupees(fareOf(j)) : null,
       km: j.mode === 'road' && MILEAGE_KINDS.includes(j.travelClass) && j.km !== undefined ? String(j.km) : '',
       halt: gap > 0 ? { days: Math.floor(gap / 1440), hours: Math.floor((gap % 1440) / 60) } : null,
       purpose: home ? 'Return to headquarters' : (claim.other.purpose ?? ''),
@@ -148,12 +148,12 @@ export function taForm(claim: Claim, result: ClaimResult): TaForm {
     .filter((j) => ['FARE_HIGHER_CLASS', 'FARE_L5_AIR'].includes(fareLine(j)?.ruleId ?? ''))
     .map((j) => ({
       date: formatDate(dateOf(j.departure)), from: j.from, to: j.to, mode: MODE_NAMES[j.mode],
-      entitled: entitledText(j, level), travelled: nameOf(j.travelClass), fare: j.farePaid,
+      entitled: entitledText(j, level), travelled: nameOf(j.travelClass), fare: fareOf(j),
     }))
 
   const railConnectedRoad = roadLegs
     .filter((j) => j.railConnected)
-    .map((j) => ({ date: formatDate(dateOf(j.departure)), from: j.from, to: j.to, fare: j.farePaid }))
+    .map((j) => ({ date: formatDate(dateOf(j.departure)), from: j.from, to: j.to, fare: fareOf(j) }))
 
   // Part B: own vehicle, taxi and auto paid by the km go under road mileage; every other fare under (a).
   const mileageLegs = legs.filter((j) => j.mode === 'road' && MILEAGE_KINDS.includes(j.travelClass) && fareLine(j)?.ruleId === 'ROAD_MILEAGE')

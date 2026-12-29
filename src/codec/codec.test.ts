@@ -27,6 +27,17 @@ describe('encode and decode', () => {
     for (const k of ['billNo', 'adultsOnBill', 'roomOfficers', 'seats']) expect(json).not.toContain(`"${k}"`)
   })
 
+  test('one ticket for the team survives the round trip; a damaged one is refused', () => {
+    const c = test1Claim()
+    c.journeys[0] = { ...c.journeys[0], groupTicket: { total: 900000, officers: 3 } }
+    const back = decodeBill(encodeBill({ ...payload(), claim: c }))
+    expect(back.ok && back.payload.claim).toEqual(c)
+    for (const bad of [{ total: '9000', officers: 3 }, { total: 900000 }, 'yes']) {
+      const d = { ...c, journeys: [{ ...c.journeys[0], groupTicket: bad }] }
+      expect(decodeBill(encodeBill({ ...payload(), claim: d as never })).ok).toBe(false)
+    }
+  })
+
   test('a shared hotel room with a damaged value is refused', () => {
     const c = test1Claim()
     for (const bad of [{ seats: ['1'] }, { roomOfficers: '2' }, { adultsOnBill: null }, { billNo: 12 }]) {
