@@ -17,6 +17,7 @@ function load(): Settings {
       xClass: xOk ? { enabled: x.enabled as boolean, applyMultiplier: x.applyMultiplier as boolean, cities: x.cities as string[] } : structuredClone(DEFAULT_SETTINGS.xClass),
       qrMaxVersion: typeof raw.qrMaxVersion === 'number' && raw.qrMaxVersion >= 1 && raw.qrMaxVersion <= 40 ? raw.qrMaxVersion : DEFAULT_SETTINGS.qrMaxVersion,
       hotelGstOnTop: typeof raw.hotelGstOnTop === 'boolean' ? raw.hotelGstOnTop : DEFAULT_SETTINGS.hotelGstOnTop,
+      printQr: typeof raw.printQr === 'boolean' ? raw.printQr : DEFAULT_SETTINGS.printQr,
     }
   } catch {
     return structuredClone(DEFAULT_SETTINGS)

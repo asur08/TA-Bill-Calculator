@@ -57,10 +57,17 @@ describe('SettingsScreen', () => {
     expect(latest.hotelGstOnTop).toBe(false)
   })
 
-  test('there is no QR code size box: the printed bill no longer carries a QR code', () => {
+  test('there is no QR code size box', () => {
     render(<Harness />)
     expect(screen.queryByLabelText(/QR code size/)).toBeNull()
-    expect(screen.queryByText(/QR/)).toBeNull()
+  })
+
+  test('printing a QR code on the bill is a switch, off unless the office turns it on', async () => {
+    render(<Harness />)
+    const box = screen.getByLabelText('Print a QR code on the bill')
+    expect(box).not.toBeChecked()
+    await userEvent.click(box)
+    expect(latest.printQr).toBe(true)
   })
 
   test('Reset to defaults puts every setting back', async () => {

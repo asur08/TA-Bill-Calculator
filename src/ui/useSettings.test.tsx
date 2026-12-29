@@ -31,5 +31,11 @@ describe('useSettings', () => {
     const s = renderHook(() => useSettings()).result.current[0]
     expect(s.roundTotal).toBe(false)
     expect(s.hotelGstOnTop).toBe(DEFAULT_SETTINGS.hotelGstOnTop)
+    expect(s.printQr).toBe(false)
+  })
+
+  test('the QR switch is kept', () => {
+    localStorage.setItem('ta.settings', JSON.stringify({ ...DEFAULT_SETTINGS, printQr: true }))
+    expect(renderHook(() => useSettings()).result.current[0].printQr).toBe(true)
   })
 })

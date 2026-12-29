@@ -35,6 +35,16 @@ export function SettingsScreen({ settings, onChange, today }: { settings: Settin
       <p>These settings are kept in this browser. Every bill records the settings it was worked out with, so the checker can see if they differ.</p>
 
       <fieldset className="card">
+        <legend>Printed bill</legend>
+        <CheckField
+          label="Print a QR code on the bill"
+          hint="The Bill Section can then scan the printed bill. It carries the whole claim, and the team ID of a team trip. When off, the officer sends the .tabill file instead."
+          checked={settings.printQr}
+          onChange={(v) => set({ printQr: v })}
+        />
+      </fieldset>
+
+      <fieldset className="card">
         <legend>Rounding</legend>
         <CheckField
           label="Round the final total to the nearest rupee"

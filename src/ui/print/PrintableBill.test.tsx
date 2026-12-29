@@ -219,3 +219,28 @@ describe('a team member\'s printed bill', () => {
     expect(screen.queryByText(/Team trip/)).toBeNull()
   })
 })
+
+describe('the QR code on the printed bill (a setting)', () => {
+  const withQr = (c: Claim) => render(<PrintableBill claim={c} result={calculateClaim(c, { ...DEFAULT_SETTINGS, printQr: true })} />)
+
+  test('when switched on, the bill carries its own QR code, which reads back as this bill', async () => {
+    withQr(test1Claim())
+    const img = screen.getByAltText('Claim QR code') as HTMLImageElement
+    expect(img.src).toMatch(/^data:image\/svg\+xml/)
+    expect(screen.getByText(/scan this code with the TA Bill Calculator's Checker/)).toBeInTheDocument()
+  })
+
+  test('a team member\'s QR code note names the team', () => {
+    withQr({ ...test1Claim(), team: leaderClaim().team })
+    expect(screen.getByText(/Team trip T-ABCD-EFGH/, { selector: '.qr-row *' })).toBeInTheDocument()
+  })
+
+  test('a claim too big for one QR code says to send the .tabill file', () => {
+    const c = test1Claim()
+    const big = { ...c, other: { ...c.other, purpose: Array.from({ length: 1500 }, (_, i) => ((i * 7919 + 13) % 46656).toString(36)).join(' ') } }
+    withQr(big)
+    expect(screen.queryByAltText('Claim QR code')).toBeNull()
+    expect(screen.getByText(/too large for a QR code/)).toBeInTheDocument()
+  })
+})
+

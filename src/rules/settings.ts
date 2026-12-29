@@ -9,6 +9,8 @@ export interface Settings {
   qrMaxVersion: number
   /** TO CONFIRM: GST on a hotel bill allowed on top of the ceiling. */
   hotelGstOnTop: boolean
+  /** Print the bill's own QR code (with the claim, and the team ID of a team trip). Off: the .tabill file goes instead. */
+  printQr: boolean
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -20,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   qrMaxVersion: 30,
   hotelGstOnTop: true,
+  printQr: false,
 }
 
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()

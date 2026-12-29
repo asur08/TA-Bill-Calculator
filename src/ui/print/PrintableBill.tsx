@@ -7,6 +7,8 @@ import { formatDate, teamDiffs, type Claim, type ClaimResult } from '../../rules
 import { Checklist } from '../result/Checklist'
 import { ClaimSummary } from '../result/ClaimSummary'
 import { LinesTable } from '../result/LinesTable'
+import { billExport } from './billExport'
+import { QrBlock } from './QrBlock'
 import { DIFFERS, TaBillForm } from './TaBillForm'
 import './print.css'
 
@@ -36,6 +38,7 @@ export function PrintableBill({ claim, result }: Props) {
         {claim.team && (
           <p className="sub">Team trip {claim.team.id}, officer {claim.team.seat} of {claim.team.size}</p>
         )}
+        {result.settingsUsed.printQr && <BillQr claim={claim} result={result} />}
 
         {pending.length > 0 && (
           <p className="provisional">
@@ -61,3 +64,20 @@ export function PrintableBill({ claim, result }: Props) {
     </article>
   )
 }
+
+/** The bill's own QR code, for the Bill Section to scan: the whole claim, with the team ID of a team trip. */
+function BillQr({ claim, result }: Props) {
+  const exp = billExport(claim, result)
+  return (
+    <div className="qr-row">
+      <div className="qr-box">
+        {exp.fits ? <QrBlock text={exp.text} /> : <p className="qr-missing">Claim too large for a QR code — submit file <strong>{exp.fileName}</strong> with this bill.</p>}
+      </div>
+      <div className="foot-text">
+        <p>For the Bill Section: scan this code with the TA Bill Calculator's Checker to work out the bill again.</p>
+        <p>Claim {claim.claimId}{claim.team ? ` · Team trip ${claim.team.id}, officer ${claim.team.seat}` : ''}</p>
+      </div>
+    </div>
+  )
+}
+
