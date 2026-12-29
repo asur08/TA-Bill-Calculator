@@ -19,7 +19,7 @@ function merge<T>(base: T, over: unknown): T {
 
 function baseClaim(): Claim {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     kind: 'tour',
     claimId: 'TA-TEST-0001',
     createdOn: '2026-01-25',

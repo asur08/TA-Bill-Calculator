@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { isClaim } from '../codec/codec'
+import { isClaim, migrateClaim } from '../codec/codec'
 import type { Claim } from '../rules'
 import { emptyClaim, newId, todayLocal } from './claimFactory'
 
@@ -11,7 +11,7 @@ function fresh(): Claim {
 
 function load(): Claim {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null')
+    const raw = migrateClaim(JSON.parse(localStorage.getItem(KEY) ?? 'null'))
     return isClaim(raw) ? raw : fresh()
   } catch {
     return fresh()

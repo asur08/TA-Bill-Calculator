@@ -30,7 +30,7 @@ export function newRowId(prefix: string): string {
 
 export function emptyClaim(today: LocalDate, claimId: string): Claim {
   return {
-    schemaVersion: 1,
+    schemaVersion: 2,
     kind: 'tour',
     claimId,
     createdOn: today,

@@ -58,7 +58,7 @@ describe('bad input gets a clear reason, never a crash (Review Focus 5)', () => 
   test('a bill from a newer version of the app', () => {
     expect(decodeBill(wrap({ v: 2 }))).toEqual({ ok: false, reason: 'newerVersion' })
     expect(decodeBill('TAB2:abc')).toEqual({ ok: false, reason: 'newerVersion' })
-    const newerClaim = { ...payload(), claim: { ...test1Claim(), schemaVersion: 2 } }
+    const newerClaim = { ...payload(), claim: { ...test1Claim(), schemaVersion: 3 } }
     expect(decodeBill(wrap(newerClaim))).toEqual({ ok: false, reason: 'newerVersion' })
     for (const kind of ['transfer', 'training', 'ltc']) {
       expect(decodeBill(wrap({ ...payload(), claim: { ...test1Claim(), kind } }))).toEqual({ ok: false, reason: 'newerVersion' })

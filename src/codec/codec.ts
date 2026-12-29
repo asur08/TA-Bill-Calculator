@@ -1,7 +1,7 @@
 /** Turns a claim into text for the QR code and the .tabill file, reads it back safely, and compares a recalculation. */
 import LZString from 'lz-string'
 import QRCode from 'qrcode'
-import { tourSpan, type Claim, type ClaimResult, type Paise, type Settings } from '../rules'
+import { CLAIM_SCHEMA_VERSION, tourSpan, type Claim, type ClaimResult, type Paise, type Settings } from '../rules'
 
 const PREFIX = 'TAB1:'
 /** Kinds of claim planned for Stage 4: a bill of one of these was made by a newer version of the app. */
@@ -89,8 +89,16 @@ export function encodeBill(p: BillPayload): string {
   return PREFIX + LZString.compressToBase64(JSON.stringify(renameKeys(p, CODE_OF)))
 }
 
-/** Hook for Stage 4 (transfer, training, LTC): upgrade older claim shapes here. Version 1 needs nothing. */
+/**
+ * Bring a claim saved in an older format up to the current one, or null when it comes from a newer format.
+ * Version 1 to 2: the new fields (team, shared rooms, group tickets) are all optional, so only the number changes.
+ * Anything that is not an object is passed through for the shape check to refuse.
+ */
 export function migrateClaim(raw: unknown): unknown {
+  if (!isObj(raw)) return raw
+  const v = raw.schemaVersion
+  if (typeof v === 'number' && v > CLAIM_SCHEMA_VERSION) return null
+  if (v === 1) return { ...raw, schemaVersion: 2 }
   return raw
 }
 
@@ -107,7 +115,7 @@ const oneOf = (...xs: string[]): Pred => (v) => typeof v === 'string' && xs.incl
 const obj = (shape: Record<string, Pred>): Pred => (v) => isObj(v) && Object.entries(shape).every(([k, p]) => p(v[k]))
 
 const claimShape = obj({
-  schemaVersion: num, kind: oneOf('tour'), claimId: str, createdOn: str, submittedOn: str,
+  schemaVersion: (v) => v === CLAIM_SCHEMA_VERSION, kind: oneOf('tour'), claimId: str, createdOn: str, submittedOn: str,
   officer: obj({ name: str, designation: str, employeeId: str, payLevel: level, basicPay: num, headquarters: str }),
   journeys: arr(obj({
     id: str, from: str, to: str, mode: oneOf('air', 'train', 'road'), travelClass: str, departure: str, arrival: str, farePaid: num, ticketNo: str,
@@ -160,7 +168,7 @@ export function decodeBill(text: string): DecodeResult {
   if (parsed.v !== 1) return { ok: false, reason: 'damaged' }
 
   const rawClaim = isObj(parsed.claim) ? parsed.claim : undefined
-  if (rawClaim && ((typeof rawClaim.schemaVersion === 'number' && rawClaim.schemaVersion > 1) || (typeof rawClaim.kind === 'string' && FUTURE_KINDS.includes(rawClaim.kind)))) {
+  if (rawClaim && ((typeof rawClaim.schemaVersion === 'number' && rawClaim.schemaVersion > CLAIM_SCHEMA_VERSION) || (typeof rawClaim.kind === 'string' && FUTURE_KINDS.includes(rawClaim.kind)))) {
     return { ok: false, reason: 'newerVersion' }
   }
   const claim = migrateClaim(parsed.claim)

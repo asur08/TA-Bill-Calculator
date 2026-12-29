@@ -1,6 +1,11 @@
 /** The register of passed bills, kept in this browser (IndexedDB). Nothing leaves the computer. */
 import { openDB, type IDBPDatabase } from 'idb'
+import { migrateClaim } from '../codec/codec'
+import type { Claim } from '../rules'
 import type { RegisterEntry } from './entry'
+
+/** Entries passed with an older claim format are upgraded as they are read (the stored data is left as it was). */
+const upgrade = (e: RegisterEntry): RegisterEntry => ({ ...e, claim: (migrateClaim(e.claim) as Claim | null) ?? e.claim })
 
 export interface Register {
   add(entry: RegisterEntry): Promise<void>
@@ -34,11 +39,12 @@ export function openRegister(dbName = 'ta-bill-register'): Register {
       }
     },
     async list() {
-      const all = (await (await db()).getAll(STORE)) as RegisterEntry[]
+      const all = ((await (await db()).getAll(STORE)) as RegisterEntry[]).map(upgrade)
       return all.sort((a, b) => (a.passedAt === b.passedAt ? (a.claimId < b.claimId ? -1 : 1) : a.passedAt < b.passedAt ? 1 : -1))
     },
     async get(claimId) {
-      return (await (await db()).get(STORE, claimId)) as RegisterEntry | undefined
+      const e = (await (await db()).get(STORE, claimId)) as RegisterEntry | undefined
+      return e && upgrade(e)
     },
     close() {
       void opened?.then((d) => d.close())

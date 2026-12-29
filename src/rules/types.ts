@@ -92,8 +92,11 @@ export interface OtherDetails {
 export type Decision = 'allow' | 'restrict'
 
 /** Stage 4 (transfer, training, LTC) will add other kinds. */
+/** The claim format. 2 added team trips, shared rooms and group tickets (all optional); 1 claims are upgraded on opening. */
+export const CLAIM_SCHEMA_VERSION = 2
+
 export interface Claim {
-  schemaVersion: 1
+  schemaVersion: 2
   kind: 'tour'
   claimId: string
   createdOn: LocalDate

@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, test, vi } from 'vitest'
 import App from './App'
+import { V1_CLAIM } from '../codec/v1fixtures'
 import { encodeBill, snapshotOf } from '../codec/codec'
 import { calculateClaim, DEFAULT_SETTINGS } from '../rules'
 import { test1Claim } from '../rules/fixtures'
@@ -67,6 +68,13 @@ describe('draft', () => {
     expect(screen.getByLabelText('Name')).toHaveValue('Test Officer')
     expect(screen.getAllByLabelText('From')).toHaveLength(2)
     expect(screen.getByLabelText('Hotel name')).toHaveValue('Hotel Test')
+  })
+
+  test('a draft saved by the old claim format (version 1) still opens', () => {
+    localStorage.setItem('ta.draft', JSON.stringify(V1_CLAIM))
+    render(<App />)
+    expect(screen.getByLabelText('Name')).toHaveValue('Test Officer')
+    expect(JSON.parse(localStorage.getItem('ta.draft')!).schemaVersion).toBe(1) // upgraded in memory; saved again on the next change
   })
 
   test('a damaged draft is ignored and the form starts empty', () => {

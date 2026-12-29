@@ -23,7 +23,7 @@ describe('claim factory', () => {
   test('emptyClaim is a well-formed tour claim with the submission date set', () => {
     const c = emptyClaim('2026-02-10', 'TA-X')
     expect(isClaim(c)).toBe(true)
-    expect(c).toMatchObject({ schemaVersion: 1, kind: 'tour', claimId: 'TA-X', createdOn: '2026-02-10', submittedOn: '2026-02-10' })
+    expect(c).toMatchObject({ schemaVersion: 2, kind: 'tour', claimId: 'TA-X', createdOn: '2026-02-10', submittedOn: '2026-02-10' })
     expect(c.officer.payLevel).toBe(7)
     expect(c.journeys).toEqual([])
   })

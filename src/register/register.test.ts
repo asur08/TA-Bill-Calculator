@@ -55,3 +55,13 @@ describe('the register in IndexedDB', () => {
     expect(await b.list()).toEqual([])
   })
 })
+
+describe('entries passed before the claim format changed', () => {
+  test('a register entry holding a version 1 claim is read back as version 2', async () => {
+    const { register } = fresh()
+    const e = entryOf(test1Claim())
+    await register.add({ ...e, claim: { ...e.claim, schemaVersion: 1 } as unknown as Claim })
+    expect((await register.list())[0].claim.schemaVersion).toBe(2)
+    expect((await register.get('TA-TEST-0001'))!.claim).toEqual(test1Claim())
+  })
+})
