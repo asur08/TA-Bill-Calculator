@@ -6,7 +6,7 @@
  * journey, hotel, camp-station and food rows follow a published guide and may differ a little from PFMS.
  */
 import {
-  CLASS_NAMES, daysBetween, fareOf, formatRupees, samePlace, type Claim, type ClaimResult, type Journey, type Paise,
+  CLASS_NAMES, daysBetween, fareOf, officersInRoom, splitShare, formatRupees, samePlace, type Claim, type ClaimResult, type Journey, type Paise,
 } from '../../rules'
 
 /** One thing to type or pick in PFMS. An empty `value` means this app does not have it. */
@@ -140,9 +140,15 @@ export function pfmsSheet(claim: Claim, result: ClaimResult): PfmsSheet {
     const nights = Math.max(1, daysBetween(s.checkIn, s.checkOut))
     const line = lineOf(`hotel:${s.id}`)
     const allowed = line?.allowed ?? 0
-    const gst = s.gstPaid ?? 0
+    // In a shared room the officer claims an equal share: of the room and of the GST.
+    const sharing = officersInRoom(s)
+    const gst = splitShare(s.gstPaid ?? 0, sharing)
     const gstAllowed = allowed > 0 && result.settingsUsed.hotelGstOnTop && s.billAttached ? gst : 0
     const paidPerNight = Math.round(s.amountPaid / nights)
+    const sharePerNight = Math.round(splitShare(s.amountPaid, sharing) / nights)
+    const paidNote = sharing > 1
+      ? `Your share: ${formatRupees(sharePerNight)} a night (1/${sharing} of the ${formatRupees(paidPerNight)} a night paid for the room).`
+      : `${formatRupees(paidPerNight)} a night was paid.`
     const short = line !== undefined && line.allowed < line.claimed
     const name = `${s.hotelName}, ${s.city}`
     return {
@@ -154,9 +160,12 @@ export function pfmsSheet(claim: Claim, result: ClaimResult): PfmsSheet {
         { label: 'Hotel or guest house name', value: name },
         {
           label: 'Daily lodging rate to claim (excluding taxes)', value: plain(Math.round((allowed - gstAllowed) / nights)),
-          note: `${formatRupees(paidPerNight)} a night was paid.${short ? ` ${line!.reason}` : ''}`,
+          note: `${paidNote}${short ? ` ${line!.reason}` : ''}`,
         },
-        ...(gst > 0 ? [{ label: 'Taxes (GST) to claim', value: plain(gstAllowed), note: `${formatRupees(gst)} GST was paid.` }] : []),
+        ...(gst > 0 ? [{
+          label: 'Taxes (GST) to claim', value: plain(gstAllowed),
+          note: sharing > 1 ? `Your share of the ${formatRupees(s.gstPaid ?? 0)} GST paid (1/${sharing}).` : `${formatRupees(gst)} GST was paid.`,
+        }] : []),
       ],
     }
   })

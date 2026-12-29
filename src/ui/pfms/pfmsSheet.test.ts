@@ -15,6 +15,26 @@ describe('one ticket for the team on the PFMS sheet', () => {
   })
 })
 
+describe('a shared hotel room on the PFMS sheet', () => {
+  test('the officer\'s own share: lodging and GST, with a note saying it is a share', () => {
+    const c = makeClaim({
+      officer: { payLevel: 9 },
+      journeys: [
+        journey({ id: 'go', from: 'Kochi', to: 'Madurai', departure: '2026-02-02T08:00', arrival: '2026-02-02T12:00' }),
+        journey({ id: 'back', from: 'Madurai', to: 'Kochi', departure: '2026-02-04T08:00', arrival: '2026-02-04T12:00' }),
+      ],
+      hotelStays: [{ id: 'h1', checkIn: '2026-02-02', checkOut: '2026-02-04', amountPaid: 600000, gstPaid: 72000, hotelName: 'Hotel A', city: 'Madurai', billAttached: true, billNo: 'HB-12', roomOfficers: 2 }],
+    })
+    const [h] = sheet(c).hotel.stays
+    const rate = h.items.find((i) => i.label === 'Daily lodging rate to claim (excluding taxes)')!
+    expect(rate.value).toBe('1500.00')
+    expect(rate.note).toMatch(/Your share: Rs 1,500\.00 a night \(1\/2 of the Rs 3,000\.00 a night paid for the room\)/)
+    const gst = h.items.find((i) => i.label === 'Taxes (GST) to claim')!
+    expect(gst.value).toBe('360.00')
+    expect(gst.note).toBe('Your share of the Rs 720.00 GST paid (1/2).')
+  })
+})
+
 describe('mode and class in PFMS\'s own words', () => {
   const j = (o: Parameters<typeof journey>[0]) => journey(o)
   test('air', () => {
