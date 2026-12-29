@@ -73,6 +73,7 @@ const KEYS = [
   'leaveCombined', 'onTraining', 'decisions', 'engineVersion', 'ratesVersion', 'settings', 'totalAllowed', 'lines',
   'allowed', 'roundTotal', 'xClass', 'enabled', 'applyMultiplier', 'citiesKey', 'hotelGstOnTop',
   'reportingTime', 'purpose', 'localJourney', 'localDutyKm', 'local', 'localKm',
+  'billNo', 'adultsOnBill', 'roomOfficers', 'seats',
 ]
 const CODE_OF = new Map(KEYS.map((k, i) => [k, '~' + i.toString(36)]))
 const KEY_OF = new Map(KEYS.map((k, i) => ['~' + i.toString(36), k]))
@@ -125,6 +126,7 @@ const claimShape = obj({
   })),
   hotelStays: arr(obj({
     id: str, checkIn: str, checkOut: str, amountPaid: num, hotelName: str, city: str, billAttached: bool, gstPaid: opt(num),
+    billNo: opt(str), adultsOnBill: opt(num), roomOfficers: opt(num), seats: opt(arr(num)),
   })),
   localTaxi: arr(obj({ id: str, date: str, amount: num, vehicleNo: str, km: opt(num) })),
   other: obj({

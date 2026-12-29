@@ -1,6 +1,7 @@
 /** Checks a claim is complete and sensible before the engine runs. Field paths match the form, e.g. journeys.0.arrival. */
 import { daysBetween, formatDate, isLocalDate, isLocalDateTime, toMinutes } from './datetime'
 import { EARLIEST_RATE_DATE } from './rates'
+import { MAX_ADULTS_ON_BILL, MAX_SHARING } from './share'
 import { AIR_CLASSES, ROAD_KINDS, TRAIN_CLASSES, type Claim, type ValidationError } from './types'
 
 const blank = (s: string | undefined) => !s || s.trim() === ''
@@ -96,6 +97,12 @@ export function validateClaim(claim: Claim): ValidationError[] {
     if (blank(s.city)) err(at('city'), 'Enter the city')
     money(at('amountPaid'), s.amountPaid, 'Hotel amount')
     if (s.gstPaid !== undefined) money(at('gstPaid'), s.gstPaid, 'GST')
+    const whole = (n: number, lo: number, hi: number) => Number.isInteger(n) && n >= lo && n <= hi
+    if (s.roomOfficers !== undefined && !whole(s.roomOfficers, 1, MAX_SHARING)) err(at('roomOfficers'), `Officers in the room: a whole number from 1 to ${MAX_SHARING}`)
+    if (s.adultsOnBill !== undefined && !whole(s.adultsOnBill, 1, MAX_ADULTS_ON_BILL)) err(at('adultsOnBill'), `Adults on the bill: a whole number from 1 to ${MAX_ADULTS_ON_BILL}`)
+    if (s.seats !== undefined && (s.seats.some((n) => !whole(n, 1, MAX_SHARING)) || new Set(s.seats).size !== s.seats.length)) {
+      err(at('seats'), 'Pick each officer in the room once')
+    }
   })
 
   unique(claim.localTaxi, 'localTaxi')

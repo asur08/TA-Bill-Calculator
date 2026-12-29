@@ -147,7 +147,7 @@ describe('rule references', () => {
   })
   test('every rule has a title and a source', () => {
     const ids = Object.keys(RULES) as RuleId[]
-    expect(ids).toHaveLength(31)
+    expect(ids).toHaveLength(33)
     for (const id of ids) {
       expect(RULES[id].title.length).toBeGreaterThan(3)
       expect(RULES[id].source.length).toBeGreaterThan(3)

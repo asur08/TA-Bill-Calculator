@@ -3,6 +3,7 @@ import { addDays, daysBetween, formatDate, type LocalDate } from './datetime'
 import { formatRupees, scale } from './money'
 import { getDailyRates, LOCAL_JOURNEY, RATE_SCHEDULES, SELF_CERTIFY_MAX_LEVEL, X_CLASS_HOTEL, type RateSchedule } from './rates'
 import { isXClassCity, type Settings } from './settings'
+import { officersInRoom, splitShare } from './share'
 import { awayOn } from './tour'
 import type { Claim, HotelStay, LineResult } from './types'
 
@@ -25,13 +26,19 @@ export function hotelLines(
   }
 
   return claim.hotelStays.map((stay) => {
-    const gst = stay.gstPaid ?? 0
+    // In a shared room the officer claims an equal share of the bill; the share then meets the officer's own limit.
+    const sharing = officersInRoom(stay)
+    const paid = splitShare(stay.amountPaid, sharing)
+    const gst = splitShare(stay.gstPaid ?? 0, sharing)
+    const shareText = sharing > 1
+      ? `your share, 1/${sharing} of ${formatRupees(stay.amountPaid)} = ${formatRupees(paid)}${gst > 0 ? ` (GST ${formatRupees(gst)})` : ''}; `
+      : ''
     const base = {
       id: `hotel:${stay.id}`,
       category: 'hotel' as const,
       date: stay.checkIn,
       label: `Hotel ${stay.hotelName}, ${stay.city} (${formatDate(stay.checkIn)} to ${formatDate(stay.checkOut)})`,
-      claimed: stay.amountPaid + gst,
+      claimed: paid + gst,
     }
 
     const stayNights = nightsOf(stay)
@@ -73,17 +80,17 @@ export function hotelLines(
       } satisfies LineResult
     }
 
-    const room = Math.min(stay.amountPaid, limitTotal)
+    const room = Math.min(paid, limitTotal)
     const gstAllowed = settings.hotelGstOnTop && stay.billAttached ? gst : 0
     const note = stay.billAttached
       ? 'bill attached'
       : level <= SELF_CERTIFY_MAX_LEVEL ? 'Level 8 and below may self-certify' : ''
-    let reason = `${limitText}; paid ${formatRupees(stay.amountPaid)} → ${formatRupees(room)}`
+    let reason = `${shareText}${limitText}; ${sharing > 1 ? 'share' : 'paid'} ${formatRupees(paid)} → ${formatRupees(room)}`
     if (gstAllowed > 0) reason += ` + GST ${formatRupees(gstAllowed)} (allowed on top of the limit, to be confirmed)`
     else if (gst > 0 && !stay.billAttached) reason += `; GST ${formatRupees(gst)} not allowed without a bill`
     else if (gst > 0) reason += `; GST ${formatRupees(gst)} not allowed (setting is off)`
     if (note) reason += ` (${note})`
 
-    return { ...base, allowed: room + gstAllowed, ruleId: usedX ? 'HOTEL_XCITY' : 'HOTEL_LIMIT', reason } satisfies LineResult
+    return { ...base, allowed: room + gstAllowed, ruleId: usedX ? 'HOTEL_XCITY' : sharing > 1 ? 'HOTEL_SHARE' : 'HOTEL_LIMIT', reason } satisfies LineResult
   })
 }

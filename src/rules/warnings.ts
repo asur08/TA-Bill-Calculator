@@ -3,6 +3,7 @@ import { addDays, dateOf, daysBetween, formatDate, toMinutes } from './datetime'
 import { formatRupees } from './money'
 import { looksLikePlace, samePlace } from './place'
 import { getDailyRates } from './rates'
+import { officersInRoom } from './share'
 import { tourSpan } from './tour'
 import type { Claim, HotelStay, Warning } from './types'
 
@@ -78,6 +79,15 @@ export function claimWarnings(claim: Claim): Warning[] {
       if (shared.length > 0) {
         out.push({ code: 'OVERLAP', severity: 'warning', message: `Hotel stays at ${stays[a].hotelName} and ${stays[b].hotelName} share the night of ${formatDate(shared[0])}` })
       }
+    }
+  }
+  for (const s of stays) {
+    const sharing = officersInRoom(s)
+    if (s.adultsOnBill !== undefined && s.adultsOnBill > sharing) {
+      out.push({
+        code: 'HOTEL_ADULTS', severity: 'warning',
+        message: `Bill shows more adults than officers sharing: ${s.hotelName}${s.billNo ? `, bill ${s.billNo}` : ''} shows ${s.adultsOnBill} adults for ${sharing} officer${sharing > 1 ? 's' : ''}. Family members are not paid for`,
+      })
     }
   }
   const taxiDates = new Map<string, number>()

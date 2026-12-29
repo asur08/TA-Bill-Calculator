@@ -6,6 +6,7 @@ export type RuleId =
   | 'LATE_CLAIM' | 'ADVANCE_15D' | 'BOARDING_PASS' | 'OVERLAP' | 'LEAVE_COMBINED' | 'TRAINING'
   | 'ROUTE_HQ' | 'OUTSIDE_TOUR' | 'ROAD_RAIL_CAP' | 'BUS_CLASS' | 'HOTEL_GST' | 'IMPLAUSIBLE_DATES' | 'CLAIM_DATE'
   | 'AIR_REPORTING' | 'LOCAL_JOURNEY' | 'LOCAL_WITHIN_8KM' | 'DEPT_VEHICLE' | 'HQ_SPELLING'
+  | 'HOTEL_SHARE' | 'HOTEL_ADULTS'
 
 export interface RuleRef { title: string; source: string; para: string }
 
@@ -48,6 +49,8 @@ export const RULES: Record<RuleId, RuleRef> = {
   LOCAL_JOURNEY: { title: 'Journey within the city, duty place beyond 8 km', source: LOCAL, para: '' },
   DEPT_VEHICLE: { title: 'Department vehicle: no TA for the journey', source: 'office instruction', para: '' },
   LOCAL_WITHIN_8KM: { title: 'Duty place within 8 km of the office', source: 'SR 71 and SR 46', para: '' },
+  HOTEL_SHARE: { title: 'Shared room: own share, up to own limit', source: OM, para: 'para 2 E(i), E(ii)' },
+  HOTEL_ADULTS: { title: 'More adults on the hotel bill than officers sharing', source: APP, para: '' },
 }
 
 /** 'Food slab — DoE OM 19030/1/2017-E.IV dt 13.07.2017, para 2 E(iv), E(v)' */

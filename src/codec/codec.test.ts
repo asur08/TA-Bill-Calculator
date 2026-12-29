@@ -17,6 +17,24 @@ describe('encode and decode', () => {
     expect(back.ok && back.payload.printed).toEqual(snapshotOf(result()))
   })
 
+  test('a shared hotel room survives the round trip, and its field names are shortened', () => {
+    const c = test1Claim()
+    c.hotelStays[0] = { ...c.hotelStays[0], billNo: 'HB-12', adultsOnBill: 2, roomOfficers: 2, seats: [1, 2] }
+    const text = encodeBill({ ...payload(), claim: c })
+    const back = decodeBill(text)
+    expect(back.ok && back.payload.claim).toEqual(c)
+    const json = LZString.decompressFromBase64(text.slice(5))
+    for (const k of ['billNo', 'adultsOnBill', 'roomOfficers', 'seats']) expect(json).not.toContain(`"${k}"`)
+  })
+
+  test('a shared hotel room with a damaged value is refused', () => {
+    const c = test1Claim()
+    for (const bad of [{ seats: ['1'] }, { roomOfficers: '2' }, { adultsOnBill: null }, { billNo: 12 }]) {
+      const s = { ...c, hotelStays: [{ ...c.hotelStays[0], ...bad }] }
+      expect(decodeBill(encodeBill({ ...payload(), claim: s as never })).ok).toBe(false)
+    }
+  })
+
   test('the text starts with TAB1: and is compressed base64', () => {
     const text = encodeBill(payload())
     expect(text.startsWith('TAB1:')).toBe(true)

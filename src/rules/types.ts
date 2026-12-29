@@ -70,6 +70,14 @@ export interface HotelStay {
   city: string
   billAttached: boolean
   gstPaid?: Paise
+  /** The hotel's bill number. */
+  billNo?: string
+  /** Adults the hotel bill shows. */
+  adultsOnBill?: number
+  /** Officers who shared the room, when not a team trip (blank means 1). */
+  roomOfficers?: number
+  /** In a team trip: the seats (1 to the team size) of the officers in the room. */
+  seats?: number[]
 }
 
 export interface TaxiDay {
