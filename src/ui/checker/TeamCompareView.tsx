@@ -22,7 +22,7 @@ export function TeamCompareView({ groups }: { groups: TeamGroup[] }) {
                   <tr key={r.label + r.cells.map((c) => c?.text).join()}>
                     <th scope="row">{r.label}</th>
                     {r.cells.map((c, i) => (
-                      <td key={i} className={c?.differs ? 'differs' : undefined}>
+                      <td key={i} data-label={`Officer ${g.members[i].seat}`} className={c?.differs ? 'differs' : undefined}>
                         {c ? c.text : '—'}
                         {c?.differs && <><br /><strong>differs from team trip</strong></>}
                       </td>
@@ -31,7 +31,7 @@ export function TeamCompareView({ groups }: { groups: TeamGroup[] }) {
                 ))}
                 <tr>
                   <th scope="row">Allowed</th>
-                  {g.members.map((m) => <td key={m.claimId} className="num">{formatRupees(m.allowed)}</td>)}
+                  {g.members.map((m) => <td key={m.claimId} data-label={`Officer ${m.seat}`} className="num">{formatRupees(m.allowed)}</td>)}
                 </tr>
               </tbody>
             </table>

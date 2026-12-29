@@ -16,7 +16,7 @@ browser's own storage (IndexedDB) on that computer.
    Part B filled in with the worked-out figures, and the certificates page. After it comes an annexure: a **summary**
    (travel by air, rail and road; food, accommodation and local taxi; totals, claimed and allowed), then each amount
    line by line with its reason and rule, and the documents to attach. Warnings are shown on screen only, not printed.
-   The printout has no QR code and no browser header or footer: only the page number, at the bottom right (the page
+   The printout has no QR code unless the office switches one on in Settings ("Print a QR code on the bill"), and no browser header or footer: only the page number, at the bottom right (the page
    has no top or bottom margin, so the browser has no room for its date, title and web address). (Checked in Chrome's own print engine: the earlier 12 mm margins printed the date, title and web address; the current
    page setup prints none. A browser tab left open from before the change keeps the old page: reload it.) **Start new claim**
    erases everything in the form, the officer's details too. The **PFMS sheet** screen follows the PFMS e-Claim form "RPR-14 TA - Tour" (Claimant Details, Claim Details, Journey
@@ -37,6 +37,37 @@ browser's own storage (IndexedDB) on that computer.
    saves it in the register.
 3. **Register.** Bills passed on this computer, newest first, with a warning when the same officer has another bill with
    overlapping dates. **Export to Excel** writes a workbook with a "Register" sheet and a "Lines" sheet.
+
+## Team trips, shared rooms and team tickets
+
+- **Team trip (2 to 6 officers).** One officer ticks "This is a team trip" (the app makes a random team ID such as
+  `T-7KQ2-M9XD`), enters the journeys and hotel rooms once, ticks who was in each room (Officer 1, 2 …), and taps
+  **Share with team**: a link with **Copy link** and **Send on WhatsApp** buttons. The trip rides in the part of the
+  address after `#`, which browsers never send to any server. The link holds only the journeys (places, dates and
+  times), the rooms (dates, hotel, bill number, amounts, adults, who was in it) and the purpose: **no name, designation,
+  employee ID, pay, fare, class, ticket number, taxi or advance** (tested). A trip too long for a 2,000-character link
+  becomes a `.tabteam` file to send instead ("Open a team file" on the form).
+- **Joining.** Opening the link asks "Which officer are you?" (and, if a claim is already in the form, whether to replace
+  it; the officer details are kept). The journeys and the officer's own rooms are filled in; the officer adds their own
+  details, class, fare, ticket number, taxi and advance. Anything changed from the team trip is marked "differs from team
+  trip" on the form, as an info warning, and on the printout (with † and a footnote). Each officer prints their own bill;
+  the `.tabill` file (and the QR code, when switched on) carries the team ID and the officer's number. Nothing syncs
+  between phones: if the trip changes, share it again.
+- **Shared room.** Each stay can carry the hotel bill number, the adults on the bill and the officers sharing (a number,
+  or the ticks in a team trip). Each officer claims bill ÷ officers (to the paise, GST too), and that share then meets
+  the officer's own limit: Level 7 and Level 9 sharing Rs 3,000 a night get Rs 937.50 and Rs 1,500 a night. A bill showing
+  more adults than officers sharing is warned ("Bill shows more adults than officers sharing").
+- **One ticket for the team.** "One ticket for the whole team" on a journey: enter the ticket's total and the officers on
+  it; each officer's fare is the equal share, which still goes through the entitled-class check. The PNR prints on every
+  journey of every member's bill.
+- **Checker and Register.** "Compare a team's bills" opens several `.tabill` files at once and shows each team side by
+  side, one column per officer, with cells that differ from the team trip highlighted, and warns about one officer number
+  on two bills, different team tickets for the same journey, and rooms claimed beyond their officers. The Register shows
+  passed team bills the same way, and warns when one hotel bill is claimed by more officers than shared the room, or when
+  the claimed shares add up to more than the bill. Excel gets **Team ID** and **Seat** columns (Register sheet) and
+  **Room share** (Lines sheet).
+- **Old bills.** The claim format is now version 2. Bills, QR codes, drafts and register entries made with version 1 are
+  upgraded when opened and work out to the same figures.
 
 Food is paid for each calendar day the officer is away from headquarters. A stay away ends when a journey arrives back at
 headquarters, so if one claim holds two separate tours, the days at home between them get no food.
@@ -125,7 +156,9 @@ cameras on plain `http://` pages. "Scan from a photo" and "Open a .tabill file" 
 Starts the built site, drives it in Chromium through Playwright and checks: no request leaves the app, no console
 errors, the security policy is in the page, spec test 1 typed through the real form gives Rs 5,118.75 / Rs 5,119.00,
 every screen fits a 360 px phone, the bill prints on A4 as the 5-page office form plus an annexure with no QR code, the downloaded `.tabill` file is read back by the checker,
-and passing, keeping and exporting a bill works. Pictures and the PDF go to `artifacts/`. Playwright is not a project
+and passing, keeping and exporting a bill works. It also runs a team trip in two separate browsers: officer A shares a
+link (checked to hold nothing personal), officer B opens it, changes one arrival, and both bills open side by side in the
+checker with that change highlighted. Pictures and the PDF go to `artifacts/`. Playwright is not a project
 dependency; if it is not found, set `PLAYWRIGHT_PATH` to its folder.
 
 ## Where the rates live
@@ -175,7 +208,10 @@ Windows, Noto on phones).
   is the one entry point. All amounts are whole paise; lines keep paise and only the final total is rounded (a setting).
 - `src/codec/` — the claim as text: `lz-string` (base64) for the QR code and the `.tabill` file, with a size check and
   the comparison with printed figures. A QR code that is damaged, or made by a newer version, gives a clear message.
-- `src/register/` — IndexedDB register, the overlap check, and the Excel export (SheetJS).
+- `src/register/` — IndexedDB register, the overlap check, the shared hotel bill checks, the team comparison, and the
+  Excel export (SheetJS).
+- `src/rules/share.ts`, `src/rules/team.ts` — shares of a room or a team ticket, and the team trip (what goes in the link,
+  a member's copy, what differs). `src/codec/teamLink.ts` — the team link and `.tabteam` file, checked field by field.
 - `src/ui/` — the screens. They only call the engine; they never work out amounts. The officer's result and the checker's
   result are the same component, so they cannot show different figures.
 - `build/csp.ts` — the content security policy added to the built page: it may only use files from its own address.
