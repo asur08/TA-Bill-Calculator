@@ -8,8 +8,8 @@ import { scanImageFile } from './scanImage'
 import { encodeBill, snapshotOf, type PrintedSnapshot } from '../../codec/codec'
 import { entryFrom } from '../../register/entry'
 import { openRegister, type Register } from '../../register/register'
-import { calculateClaim, DEFAULT_SETTINGS, type Claim, type Settings } from '../../rules'
-import { journey, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
+import { applyTeamTrip, calculateClaim, DEFAULT_SETTINGS, teamTripOf, type Claim, type Settings } from '../../rules'
+import { journey, leaderClaim, level5AirClaim, makeClaim, test1Claim } from '../../rules/fixtures'
 
 const textFor = (claim: Claim, settings: Settings = DEFAULT_SETTINGS, edit: (s: PrintedSnapshot) => PrintedSnapshot = (s) => s) =>
   encodeBill({ v: 1, claim, printed: edit(snapshotOf(calculateClaim(claim, settings))) })
@@ -357,3 +357,36 @@ describe('bills that cannot be trusted or that clash with the register', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 })
+
+describe('comparing a team\'s bills', () => {
+  const memberText = (seat: number, edit?: (c: Claim) => void) => {
+    const c = applyTeamTrip(teamTripOf(leaderClaim()), seat, makeClaim({ claimId: `TA-${seat}`, officer: { name: `Officer ${seat} name`, employeeId: `E${seat}` }, journeys: [], hotelStays: [], localTaxi: [] }))
+    c.journeys = c.journeys.map((j) => ({ ...j, travelClass: j.mode === 'air' ? 'economy' : '3AC', farePaid: 500000, ticketNo: 'PNR-1' }))
+    c.hotelStays = c.hotelStays.map((h) => ({ ...h, billAttached: true }))
+    edit?.(c)
+    return textFor(c)
+  }
+
+  test('several bills open at once are grouped by team, side by side, with differences highlighted', async () => {
+    renderChecker()
+    fireEvent.change(screen.getByLabelText('Open several .tabill files'), {
+      target: {
+        files: [
+          new File([memberText(1)], 'a.tabill'),
+          new File([memberText(2, (c) => { c.journeys[0] = { ...c.journeys[0], arrival: '2026-02-02T14:00' } })], 'b.tabill'),
+          new File(['nonsense'], 'c.tabill'),
+        ],
+      },
+    })
+    const table = await screen.findByRole('table', { name: 'Team trip T-ABCD-EFGH' })
+    const headers = within(table).getAllByRole('columnheader').map((h) => h.textContent)
+    expect(headers).toEqual(['Journey or room', 'Officer 1: Officer 1 name (TA-1)', 'Officer 2: Officer 2 name (TA-2)'])
+    const flight = within(table).getAllByRole('row').find((r) => r.textContent!.startsWith('Kochi to Delhi'))!
+    const cells = within(flight).getAllByRole('cell')
+    expect(cells[0]).not.toHaveClass('differs')
+    expect(cells[1]).toHaveClass('differs')
+    expect(cells[1]).toHaveTextContent('differs from team trip')
+    expect(screen.getByText('c.tabill: this file is not a TA bill or is damaged.')).toBeInTheDocument()
+  })
+})
+

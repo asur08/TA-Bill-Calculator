@@ -3,6 +3,8 @@ import { compareWithPrinted, decodeBill, type PrintedSnapshot } from '../../code
 import { entryFrom, sameClaimContent, type RegisterEntry } from '../../register/entry'
 import { findRegisterOverlaps, findSharedDays } from '../../register/overlap'
 import { roomIssues } from '../../register/roomChecks'
+import { teamCompare, type TeamGroup } from '../../register/teamCompare'
+import { TeamCompareView } from './TeamCompareView'
 import type { Register } from '../../register/register'
 import { calculateClaim, formatDate, type Claim, type Decision, type Settings } from '../../rules'
 import { nowLocal } from '../claimFactory'
@@ -24,6 +26,7 @@ export function CheckerScreen({ settings, register, active = true }: { settings:
   const [message, setMessage] = useState('')
   const [camera, setCamera] = useState(false)
   const [existing, setExisting] = useState<RegisterEntry | null>(null)
+  const [team, setTeam] = useState<{ groups: TeamGroup[]; problems: string[]; others: number } | null>(null)
   const [confirm, setConfirm] = useState<{ entry: RegisterEntry; issues: string[] } | null>(null)
   const [saveError, setSaveError] = useState('')
 
@@ -106,6 +109,19 @@ export function CheckerScreen({ settings, register, active = true }: { settings:
     }
   }
 
+  const onTeamFiles = async (e: ChangeEvent<HTMLInputElement>) => {
+    const files = [...(e.target.files ?? [])]
+    e.target.value = ''
+    const bills: { claimId: string; claim: Claim }[] = []
+    const problems: string[] = []
+    for (const f of files) {
+      const r = decodeBill(await readText(f))
+      if (r.ok) bills.push({ claimId: r.payload.claim.claimId, claim: r.payload.claim })
+      else problems.push(`${f.name}: this file is not a TA bill or is damaged.`)
+    }
+    setTeam({ groups: teamCompare(bills, settings), problems, others: bills.filter((b) => !b.claim.team).length })
+  }
+
   const startPass = async () => {
     if (!view || view.final.errors.length > 0) return
     setSaveError('')
@@ -149,6 +165,22 @@ export function CheckerScreen({ settings, register, active = true }: { settings:
           <input type="file" accept=".tabill,text/plain" onChange={onFile} />
         </label>
       </div>
+      <details className="team-open">
+        <summary>Compare a team's bills</summary>
+        <p>Open the .tabill files of every officer on a team trip. Bills with the same team ID are shown side by side.</p>
+        <label className="file-button">
+          Open several .tabill files
+          <input type="file" multiple accept=".tabill,text/plain" onChange={onTeamFiles} />
+        </label>
+        {team && (
+          <>
+            {team.problems.map((p) => <p key={p} className="error">{p}</p>)}
+            {team.others > 0 && <p className="note">{team.others} {team.others === 1 ? 'bill is' : 'bills are'} not from a team trip.</p>}
+            {team.groups.length === 0 && <p>No team trip bills among these files.</p>}
+            <TeamCompareView groups={team.groups} />
+          </>
+        )}
+      </details>
       {camera && <QrScan onText={load} />}
       {message && <p role="alert" className="error">{message}</p>}
 

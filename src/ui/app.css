@@ -125,3 +125,8 @@ textarea { width: 100%; font: inherit; padding: 0.5rem 0.6rem; border: 1px solid
 .share-box label { display: flex; flex-direction: column; flex: 1 1 18rem; }
 .share-box input { width: 100%; user-select: all; }
 .join { border-color: var(--accent); }
+.team-compare { margin: 1rem 0; }
+.table-scroll { overflow-x: auto; }
+td.differs { background: #fff6e0; outline: 2px solid #8a5a00; outline-offset: -2px; }
+.team-open { margin: 0.75rem 0; }
+.team-open summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent); font-weight: 600; }

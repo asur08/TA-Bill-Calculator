@@ -3,7 +3,7 @@ import type { RegisterEntry } from './entry'
 
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
 /** An officer is known by the employee ID, or by the name when no ID was entered (an ID and a name never match each other). */
-export const officerKey = (e: RegisterEntry) => (clean(e.employeeId) !== '' ? `id:${clean(e.employeeId)}` : `name:${clean(e.officerName)}`)
+export const officerKey = (e: Pick<RegisterEntry, 'employeeId' | 'officerName'>) => (clean(e.employeeId) !== '' ? `id:${clean(e.employeeId)}` : `name:${clean(e.officerName)}`)
 const sameOfficer = (a: RegisterEntry, b: RegisterEntry) => officerKey(a) === officerKey(b)
 
 /** Two bills overlap when the officer was away on both at the same time (days at home between two tours do not count). */

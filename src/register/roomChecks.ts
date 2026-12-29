@@ -11,8 +11,11 @@ export interface RoomIssue { kind: 'claimants' | 'shares'; billNo: string; claim
 const clean = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
 const billKey = (no: string) => no.replace(/\s+/g, '').toUpperCase()
 
-export function roomIssues(entries: RegisterEntry[]): RoomIssue[] {
-  const bills = new Map<string, { billNo: string; name: string; claims: { entry: RegisterEntry; officers: number; amount: number; share: number }[] }>()
+/** A bill as far as these checks need it: passed bills, or bills opened in the Checker. */
+export type RoomBill = Pick<RegisterEntry, 'claimId' | 'employeeId' | 'officerName' | 'claim'>
+
+export function roomIssues(entries: RoomBill[]): RoomIssue[] {
+  const bills = new Map<string, { billNo: string; name: string; claims: { entry: RoomBill; officers: number; amount: number; share: number }[] }>()
   for (const entry of entries) {
     for (const s of entry.claim.hotelStays) {
       if (!s.billNo?.trim()) continue

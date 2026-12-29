@@ -3,6 +3,8 @@ import type { RegisterEntry } from '../../register/entry'
 import { findRegisterOverlaps, findSharedDays } from '../../register/overlap'
 import type { Register } from '../../register/register'
 import { roomIssues } from '../../register/roomChecks'
+import { teamCompare } from '../../register/teamCompare'
+import { TeamCompareView } from '../checker/TeamCompareView'
 import { formatRupees } from '../../rules'
 import { todayLocal } from '../claimFactory'
 import { formatDateTime } from '../format'
@@ -22,6 +24,7 @@ export function RegisterScreen({ register }: { register: Register }) {
   }, [register])
 
   const rooms = entries ? roomIssues(entries) : []
+  const teams = entries ? teamCompare(entries.map((e) => ({ claimId: e.claimId, claim: e.claim, allowed: e.totalAllowed }))) : []
 
   const exportExcel = async () => {
     if (!entries) return
@@ -77,6 +80,12 @@ export function RegisterScreen({ register }: { register: Register }) {
             })}
           </tbody>
         </table>
+      )}
+      {teams.length > 0 && (
+        <section aria-labelledby="teams-h">
+          <h3 id="teams-h">Team trips</h3>
+          <TeamCompareView groups={teams} />
+        </section>
       )}
       <div className="actions">
         <button type="button" className="primary" disabled={!entries || entries.length === 0} onClick={exportExcel}>Export to Excel</button>

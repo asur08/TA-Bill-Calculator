@@ -5,8 +5,8 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { RegisterScreen } from './RegisterScreen'
 import { entryFrom, type RegisterEntry } from '../../register/entry'
 import { openRegister, type Register } from '../../register/register'
-import { calculateClaim, DEFAULT_SETTINGS, type Claim } from '../../rules'
-import { journey, makeClaim, test1Claim } from '../../rules/fixtures'
+import { applyTeamTrip, calculateClaim, DEFAULT_SETTINGS, teamTripOf, type Claim } from '../../rules'
+import { journey, leaderClaim, makeClaim, test1Claim } from '../../rules/fixtures'
 
 const handles: Register[] = []
 const freshRegister = () => { const r = openRegister('test-' + Math.random().toString(36).slice(2)); handles.push(r); return r }
@@ -73,6 +73,21 @@ describe('RegisterScreen', () => {
     expect(box).toHaveTextContent('Hotel bill HB-12 (Hotel Test, Bengaluru) is claimed by 2 officers, but at most 1 shared the room: TA-B, TA-A')
     const table = screen.getByRole('table', { name: 'Passed bills' })
     expect(within(table).getAllByText('Hotel bill HB-12 also claimed by another officer')).toHaveLength(2)
+  })
+
+  test('passed bills of one team trip are shown side by side under Team trips', async () => {
+    const register = freshRegister()
+    const lead = leaderClaim()
+    lead.claimId = 'TA-L'
+    lead.team!.base = teamTripOf(lead)
+    await register.add(entryOf(lead, '2026-02-10T09:00'))
+    const m = applyTeamTrip(lead.team!.base, 2, makeClaim({ claimId: 'TA-M', officer: { name: 'Member', employeeId: 'E77' }, journeys: [], hotelStays: [], localTaxi: [] }))
+    m.journeys = m.journeys.map((j) => ({ ...j, travelClass: j.mode === 'air' ? 'economy' : '3AC', farePaid: 400000 }))
+    await register.add(entryOf(m, '2026-02-11T09:00'))
+    await register.add(entryOf(test1Claim(), '2026-02-12T09:00'))
+    render(<RegisterScreen register={register} />)
+    const table = await screen.findByRole('table', { name: 'Team trip T-ABCD-EFGH' })
+    expect(within(table).getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Journey or room', 'Officer 1: Asha Menon (TA-L)', 'Officer 2: Member (TA-M)'])
   })
 
   test('tours that share a calendar day without overlapping are noted too', async () => {
