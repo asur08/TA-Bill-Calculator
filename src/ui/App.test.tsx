@@ -295,3 +295,76 @@ describe('opening a team link', () => {
     expect(await screen.findByText(/You are joining team trip T-ABCD-EFGH/)).toBeInTheDocument()
   })
 })
+
+describe('claim type tabs', () => {
+  const tabs = () => screen.getByRole('navigation', { name: 'Claim type' })
+
+  test('shows three claim type tabs, TA bill first and active', () => {
+    window.location.hash = '#/officer'
+    render(<App />)
+    expect(within(tabs()).getAllByRole('link').map((a) => a.textContent)).toEqual(['TA bill', 'LTC', 'Medical'])
+    expect(within(tabs()).getByRole('link', { name: 'TA bill' })).toHaveAttribute('aria-current', 'page')
+  })
+
+  test('#/ltc opens the LTC tab, and the TA bill tab goes back to the TA form', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#/ltc'
+    render(<App />)
+    expect(within(tabs()).getByRole('link', { name: 'LTC' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('navigation', { name: 'LTC screens' })).toBeInTheDocument()
+    expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull()
+    await user.click(within(tabs()).getByRole('link', { name: 'TA bill' }))
+    expect(window.location.hash).toBe('#/officer')
+    expect(screen.getByRole('heading', { level: 2, name: 'Officer form' })).toBeInTheDocument()
+  })
+
+  test('#/med/register opens the Medical tab', () => {
+    window.location.hash = '#/med/register'
+    render(<App />)
+    expect(within(tabs()).getByRole('link', { name: 'Medical' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('navigation', { name: 'Medical screens' })).toBeInTheDocument()
+  })
+
+  test('a TA bill loaded in the TA checker is still there after a visit to the LTC tab', async () => {
+    const user = userEvent.setup()
+    window.location.hash = '#/checker'
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Open a .tabill file'), { target: { files: [new File([billText()], 'bill.tabill')] } })
+    expect(await screen.findByText('No differences from the printed bill')).toBeInTheDocument()
+    await user.click(within(tabs()).getByRole('link', { name: 'LTC' }))
+    expect(window.location.hash).toBe('#/ltc')
+    await user.click(within(tabs()).getByRole('link', { name: 'TA bill' }))
+    await user.click(screen.getByRole('link', { name: 'Checker' }))
+    expect(screen.getByText('No differences from the printed bill')).toBeInTheDocument()
+  })
+
+  test('a team link opened from another tab still lands on the TA tab', async () => {
+    window.location.hash = '#/ltc'
+    render(<App />)
+    const s = teamShare(teamTripOf(leaderClaim()), 'http://localhost/#/officer')
+    window.location.hash = s.slice(s.indexOf('#'))
+    window.dispatchEvent(new HashChangeEvent('hashchange'))
+    expect(await screen.findByText(/You are joining team trip T-ABCD-EFGH/)).toBeInTheDocument()
+    expect(within(tabs()).getByRole('link', { name: 'TA bill' })).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('the LTC tab keeps its checker bill while the TA tab is open', () => {
+  test('a bill opened in the LTC checker is still there after a visit to the TA tab', async () => {
+    const user = userEvent.setup()
+    const { ltcCodec } = await import('../codec/ltcCodec')
+    const { printedOf } = await import('../codec/kindCodec')
+    const { calculateLtc } = await import('../rules/ltc')
+    const { ltcHomeTownClaim } = await import('../rules/ltc/fixtures')
+    const c = ltcHomeTownClaim()
+    window.location.hash = '#/ltc/checker'
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Open an .ltcbill file'), { target: { files: [new File([ltcCodec.encode({ v: 1, claim: c, printed: printedOf(calculateLtc(c)) })], 'b.ltcbill')] } })
+    expect(await screen.findByText('No differences from the printed bill')).toBeInTheDocument()
+    const tabs = screen.getByRole('navigation', { name: 'Claim type' })
+    await user.click(within(tabs).getByRole('link', { name: 'TA bill' }))
+    await user.click(within(tabs).getByRole('link', { name: 'LTC' }))
+    await user.click(within(screen.getByRole('navigation', { name: 'LTC screens' })).getByRole('link', { name: 'Checker' }))
+    expect(screen.getByText('No differences from the printed bill')).toBeInTheDocument()
+  })
+})

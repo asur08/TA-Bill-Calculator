@@ -126,6 +126,78 @@ booked through Balmer Lawrie, Ashok Travels or IRCTC.
 A Level 5 or below flight that *was* allowed in advance is paid in full in economy; business or club class is paid at
 the economy fare the officer enters.
 
+## LTC claims (the LTC tab)
+
+The app has three tabs at the top: **TA bill**, **LTC** and **Medical**. The TA bill tab is the app as before; the
+other tabs do not change it. Each tab keeps its own form, its own file type and its own register, so an LTC bill can
+never be mixed up with a TA bill (the TA checker says "This is an LTC bill, not a TA bill. Open it in the LTC tab.").
+
+**What the LTC tab does.** The officer fills in the LTC details (home town or anywhere in India, the leave dates), the
+LTCs already used in this block, who travelled, and each ticket. The app then:
+- pays each ticket up to the fare of the class the officer may use on LTC (Levels 6 to 8 may not fly on LTC, except on
+  the special North East, J&K, Ladakh and Andaman & Nicobar sectors until 25.09.2028: they get the train fare they enter);
+- pays own car or taxi up to the bus or train fare entered;
+- works out leave encashed with LTC: (basic pay + DA) ÷ 30 × 10 days, up to 60 days in a career;
+- shows the four-year block (2026–2029 and so on) and its half, and asks the office to decide when the declared LTCs
+  already used leave none for this one, or when a family member may not count (a parent or sister not dependent, a
+  brother who is not a minor, a third child);
+- warns about late claims (30 days with an advance, 90 without), an advance drawn long before the journey, a journey
+  outside the leave, an air ticket not bought from the airline or an authorised agent, and a home town LTC that never
+  reaches the home town.
+
+The total is always rounded to the rupee. The bill prints on A4 in a standard Government of India layout with the five
+usual certificates (to be matched to the office's own form). The officer downloads an **.ltcbill** file; the accounts
+section opens it on the LTC Checker, decides any flagged item, and passes it into the **LTC register**, which warns
+about two home town LTCs in the same half of a block, two anywhere-in-India LTCs in a block, and leave encashed beyond
+60 days, and exports to Excel.
+
+**What it cannot know.** The app cannot see the service book. The LTCs already used and the leave already encashed are
+what the officer declares; the office checks them.
+
+**To confirm.** The class table, block years, number of LTCs, family rules, time limits and the DA table are in
+`src/rules/ltc/ltcRates.ts`, each with its source. Most come from secondary sources and are marked to confirm against
+the official orders. The DA table stops at 58% from 01.07.2025: for a later date the bill asks the office to check the
+DA.
+
+**Storage.** The LTC form is saved in the browser under its own key (`ltc.draft`) and the LTC register in its own
+database (`ltc-register`). Nothing is sent anywhere.
+
+## Medical claims (the Medical tab)
+
+For serving officers with a CGHS card. The officer fills in the patient (self or a family member), the hospital, the
+ward and the dates, and one row for each line of the hospital bill. The app then:
+- pays each package, procedure, test and consultation up to its CGHS rate, adjusted for the city (Tier I, II or III),
+  the hospital type (NABH or not; a hospital not on the CGHS list counts as non-NABH in an emergency) and the ward;
+- uses the lower of the ward the officer is entitled to (from basic pay) and the ward taken;
+- pays room rent and ICU up to the CGHS daily limit, and medicines at the price paid;
+- asks the office to decide an item with no CGHS code, an implant, an emergency with no certificate, a referral to a
+  hospital not on the CGHS list, and a parent who is not declared dependent;
+- warns about a stay longer than the package days, a missing referral number, and a claim more than 180 days after
+  discharge.
+
+**The CGHS rate list is not in the app yet.** The app never makes up rates. Until the official list is added, every
+coded item is shown as claimed and needs a decision, and the Medical tab says so. To add the list, put it in an Excel
+or CSV file with the columns `code, name, group, rate, wardAdjust, packageDays` (rate in rupees, the Tier I NABH
+semi-private rate; wardAdjust Y or N) and run:
+
+```bash
+node scripts/cghs-import.mjs cghs-list.xlsx 2025-10 "CGHS notification dt 03.10.2025" 2025-10-13
+```
+
+It checks every row (no repeated codes, a rate on every row) and writes `src/rules/medical/data/cghs-rates.json` only
+if the whole list passes. The checker names the rate list a bill was made with, so a bill made before an update is
+not mistaken for a changed bill.
+
+**Health details stay private.** The patient's name and the illness are printed on the form for the office, but the
+.medbill file name, the medical register and its Excel file never hold them. "Clear this claim from this computer"
+removes the claim from the browser once it is printed and downloaded.
+
+**To confirm.** The ward bands, the city, hospital and ward factors, the room and ICU limits and the time limit are in
+`src/rules/medical/medRates.ts`. Kochi is taken as Tier II until confirmed.
+
+**Storage.** The medical form is saved under its own key (`med.draft`) and the medical register in its own database
+(`med-register`). Nothing is sent anywhere.
+
 ## On the web
 
 The app is published with GitHub Pages at **https://asur08.github.io/TA-Bill-Calculator/**. Every change to `main` is

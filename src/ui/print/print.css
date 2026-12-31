@@ -15,7 +15,7 @@
 @media print {
   html, body { background: #fff !important; }
   .app { max-width: none !important; padding: 0 !important; overflow: visible !important; }
-  .app-header, .screen-only { display: none !important; }
+  .app-header, .screen-only, .screen-nav { display: none !important; }
   .printable-bill { display: block; color: #000; font-size: 9.5pt; line-height: 1.35; padding: 12mm 0; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
   .printable-bill h1 { font-size: 15pt; margin: 0; }
   .printable-bill h2 { font-size: 11pt; margin: 10pt 0 4pt; border-bottom: 0.75pt solid #000; padding-bottom: 1pt; break-after: avoid; }
@@ -44,6 +44,10 @@
   .printable-bill .foot-text p { margin: 0 0 4pt; font-size: 8.5pt; }
   .printable-bill .note { font-size: 8pt; margin: 0 0 4pt; }
   .printable-bill .versions { font-size: 8pt; color: #333; margin: 0; }
+
+  /* ---- The LTC (and medical) claim: label and value pairs across the page ---- */
+  .printable-bill .pairs { display: grid; grid-template-columns: 11em 1fr 11em 1fr; gap: 1pt 8pt; margin: 4pt 0; }
+  .printable-bill .pairs dd { margin: 0; }
 
   /* ---- The office form: TA Bill for Tour ---- */
   .printable-bill { font-family: "Times New Roman", "Nirmala UI", "Mangal", "Noto Serif Devanagari", "FreeSerif", serif; font-size: 10pt; }
