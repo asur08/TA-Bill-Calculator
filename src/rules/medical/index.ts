@@ -6,3 +6,4 @@ export { availableCities, cityTier, listFor, listOn, rateOf, CITY_NOT_LOADED, ty
 export { entitledWard, rateWard } from './ward'
 export { validateMed } from './validate'
 export { calculateMedical, CGHS_CITIES } from './calculate'
+export { searchCodes, type CodeMatch } from './search'
