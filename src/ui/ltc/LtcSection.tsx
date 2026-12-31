@@ -3,6 +3,7 @@ import { calculateLtc } from '../../rules/ltc'
 import { KindMenu } from '../kinds/KindMenu'
 import type { KindRoute } from '../useSection'
 import { LtcForm } from './LtcForm'
+import { LtcResultScreen } from './LtcResult'
 import { useLtcDraft } from './useLtcDraft'
 
 /** The LTC tab: its own form, draft, checker and register, apart from the TA bill. */
@@ -37,7 +38,7 @@ export function LtcSection({ route, go }: { route: KindRoute; go: (r: KindRoute)
             </div>
           </section>
         )}
-        {route === 'result' && <section><h2>LTC bill</h2></section>}
+        {route === 'result' && <LtcResultScreen claim={claim} />}
       </main>
     </>
   )

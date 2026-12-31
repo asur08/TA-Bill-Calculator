@@ -143,3 +143,5 @@ td.differs { background: #fff6e0; outline: 2px solid #8a5a00; outline-offset: -2
 .tabs { margin-bottom: 0.25rem; }
 .tabs a { font-weight: 600; }
 .screen-nav nav { padding-top: 0.5rem; border-top: 1px solid var(--line); }
+/* LTC and medical totals wrap each label and amount in a row; the row itself takes no space in the grid. */
+.total-row { display: contents; }
