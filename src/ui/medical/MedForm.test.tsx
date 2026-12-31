@@ -71,3 +71,12 @@ describe('the Medical tab', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/before the medical bill can be worked out/)
   })
 })
+
+test('the Medical tab has its own checker and register', async () => {
+  const user = userEvent.setup()
+  window.location.hash = '#/med/checker'
+  render(<App />)
+  expect(await screen.findByLabelText('Open a .medbill file')).toBeInTheDocument()
+  await user.click(screen.getAllByRole('link', { name: 'Register' }).find((a) => a.getAttribute('href') === '#/med/register')!)
+  expect(await screen.findByRole('heading', { name: 'Medical register' })).toBeInTheDocument()
+})

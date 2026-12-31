@@ -1,9 +1,13 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { openKindStore } from '../../register/kindStore'
+import type { MedEntry } from '../../register/medEntry'
 import { calculateMedical } from '../../rules/medical'
 import { KindMenu } from '../kinds/KindMenu'
 import type { KindRoute } from '../useSection'
 import { MedForm } from './MedForm'
 import { MedResultScreen } from './MedResult'
+import { MedChecker } from './MedChecker'
+import { MedRegister } from './MedRegister'
 import { useMedDraft } from './useMedDraft'
 import { useRateBook } from './useRateBook'
 
@@ -12,6 +16,9 @@ export function MedSection({ route, go }: { route: KindRoute; go: (r: KindRoute)
   const [claim, setClaim, reset] = useMedDraft()
   const { book, empty, problem } = useRateBook()
   const [showAll, setShowAll] = useState(false)
+  /** The medical register: its own database, never the TA or LTC one. */
+  const store = useMemo(() => openKindStore<MedEntry>('med-register'), [])
+  useEffect(() => () => store.close(), [store])
   const workOut = () => {
     if (calculateMedical(claim, book).errors.length > 0) { setShowAll(true); return }
     go('result')
@@ -40,6 +47,11 @@ export function MedSection({ route, go }: { route: KindRoute; go: (r: KindRoute)
           </section>
         )}
         {route === 'result' && <MedResultScreen claim={claim} book={book} onClear={() => { reset(); go('form') }} />}
+        {/* Kept on the page (hidden) so a bill being checked is not lost when another medical screen is opened. */}
+        <div hidden={route !== 'checker'}>
+          <MedChecker store={store} book={book} />
+        </div>
+        {route === 'register' && <MedRegister store={store} />}
       </main>
     </>
   )
