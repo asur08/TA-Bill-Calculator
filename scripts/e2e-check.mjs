@@ -187,6 +187,117 @@ async function teamTrip(browser, outside, problems) {
 }
 
 /** An LTC claim (the home town test claim) typed into the LTC tab, worked out, checked, passed and exported. */
+async function medRun(browser, outside, problems) {
+  const { context, page } = await watchedPage(browser, outside, problems)
+  await page.goto(`${BASE}/#/med`)
+  const t = page.locator('.med-tab')
+  check('the Medical tab says the CGHS rate list is not added yet', (await t.getByText('The CGHS rate list has not been added yet.').count()) >= 1)
+  await t.getByLabel('Name', { exact: true }).first().fill('R. Pillai')
+  await t.getByLabel('Designation', { exact: true }).selectOption('Intelligence Officer')
+  await t.getByLabel('Employee ID (optional)').fill('E2001')
+  await t.getByLabel('Pay level').selectOption('7')
+  await t.getByLabel('Basic pay (Rs)').selectOption({ label: 'Rs 56,900' })
+  await t.getByLabel('Headquarters').fill('Kochi')
+  await t.getByLabel('CGHS card number').fill('CGHS-12345')
+  await t.getByLabel('Patient is').selectOption('spouse')
+  await t.getByLabel("Patient's name").fill('QQPATIENT')
+  await t.getByLabel('Age').fill('40')
+  await t.getByLabel('Hospital name').fill('City Hospital')
+  await t.getByLabel('Hospital city').fill('Kochi')
+  await t.getByLabel('Date of admission').fill('2026-06-01')
+  await t.getByLabel('Date of discharge').fill('2026-06-05')
+  await t.getByLabel('CGHS referral number').fill('REF-9')
+  await t.getByLabel(/^Illness or treatment/).fill('ZZILLNESS')
+  const item = (i) => t.locator('fieldset', { hasText: `Bill item ${i}` })
+  const add = async (i, kind, what, qty, paid, bill) => {
+    await t.getByRole('button', { name: 'Add bill item' }).click()
+    await item(i).getByLabel('Kind of item').selectOption(kind)
+    await item(i).getByLabel('What it is').fill(what)
+    await item(i).getByLabel('How many (or days)').fill(String(qty))
+    await item(i).getByLabel('Amount paid (Rs)').fill(paid)
+    await item(i).getByLabel('Hospital bill number').fill(bill)
+  }
+  await add(1, 'package', 'Laparoscopic cholecystectomy', 1, '35000', 'HB-1')
+  await add(2, 'room', 'Room rent (extra day)', 1, '4000', 'HB-1')
+  await add(3, 'medicine', 'Medicines', 1, '1250.50', 'HB-1')
+  await t.getByLabel('Date of submitting the claim').fill('2026-06-20')
+  const wf = await sideways(page)
+  await page.screenshot({ path: `${ART}/med-form-360.png`, fullPage: true })
+  check('the medical form fits a 360 px phone', wf <= 360, `scrollWidth ${wf}`)
+
+  await t.getByRole('button', { name: 'Work out the medical bill' }).click()
+  await t.getByRole('heading', { level: 2, name: 'Medical bill' }).waitFor()
+  check('the medical test claim gives Rs 39,251.00 (room up to Rs 3,000 a day; the package awaits a decision)',
+    (await t.getByText('Rs 39,251.00', { exact: true }).count()) >= 1 && (await t.getByText(/Provisional/).count()) >= 1)
+  const wr = await sideways(page)
+  await page.screenshot({ path: `${ART}/med-result-360.png`, fullPage: true })
+  check('the medical bill fits a 360 px phone', wr <= 360, `scrollWidth ${wr}`)
+
+  await page.emulateMedia({ media: 'print' })
+  await page.pdf({ path: `${ART}/med-bill.pdf`, format: 'A4', printBackground: true })
+  const pages = (readFileSync(`${ART}/med-bill.pdf`, 'latin1').match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length
+  check('the medical bill prints on A4 with no QR code', pages >= 1 && pages <= 4 && (await page.locator('.med-print img, .med-print svg').count()) === 0, `${pages} page(s), artifacts/med-bill.pdf`)
+  await page.emulateMedia({ media: 'screen' })
+
+  const [file] = await Promise.all([page.waitForEvent('download'), t.getByRole('button', { name: 'Download .medbill' }).click()])
+  const path = `${ART}/${file.suggestedFilename()}`
+  await file.saveAs(path)
+  check('the .medbill file is named for the officer and the admission, never the patient', file.suggestedFilename() === 'MED-E2001-2026-06-01.medbill' && readFileSync(path, 'utf8').startsWith('MED1:'), file.suggestedFilename())
+
+  await page.goto(`${BASE}/#/ltc/checker`)
+  await page.locator('.ltc-tab').getByLabel('Open an .ltcbill file').setInputFiles(path)
+  const wrongTab = await page.getByText('This is a medical bill, not an LTC bill. Open it in the Medical tab.').waitFor({ timeout: 10000 }).then(() => true, () => false)
+  check('the LTC checker sends a .medbill file to the Medical tab', wrongTab)
+
+  await page.goto(`${BASE}/#/med/checker`)
+  await t.getByLabel('Open a .medbill file').setInputFiles(path)
+  const same = await t.getByText('No differences from the printed bill').waitFor({ timeout: 20000 }).then(() => true, () => false)
+  check('the medical checker opens the file and finds no differences', same)
+  await t.getByRole('radio', { name: 'Pay as claimed' }).check()
+  const wc = await sideways(page)
+  await page.screenshot({ path: `${ART}/med-checker-360.png`, fullPage: true })
+  check('the medical checker fits a 360 px phone', wc <= 360, `scrollWidth ${wc}`)
+  await t.getByRole('button', { name: 'Pass bill' }).click()
+  await t.getByText(/is in the medical register/).waitFor()
+
+  await page.reload()
+  await t.getByRole('navigation', { name: 'Medical screens' }).getByRole('link', { name: 'Register' }).click()
+  const row = t.locator('table[aria-label="Passed medical bills"] tbody tr')
+  await row.first().waitFor()
+  const rowText = await row.first().innerText()
+  check('the passed medical bill is in the medical register after a reload', /Rs 39,251\.00/.test(rowText) && (await row.count()) === 1, rowText.replace(/\s+/g, ' ').slice(0, 80))
+  const stored = await page.evaluate(() => new Promise((ok) => {
+    const req = indexedDB.open('med-register')
+    req.onsuccess = () => {
+      const db = req.result
+      const names = [...db.objectStoreNames]
+      const all = db.transaction(names, 'readonly').objectStore(names[0]).getAll()
+      all.onsuccess = () => ok(JSON.stringify(all.result))
+    }
+  }))
+  const [xl] = await Promise.all([page.waitForEvent('download'), t.getByRole('button', { name: 'Export to Excel' }).click()])
+  const xlPath = `${ART}/${xl.suggestedFilename()}`
+  await xl.saveAs(xlPath)
+  const XLSX = (await import('xlsx')).default ?? (await import('xlsx'))
+  const wb = XLSX.read(readFileSync(xlPath), { type: 'buffer' })
+  const xlText = wb.SheetNames.map((n) => XLSX.utils.sheet_to_csv(wb.Sheets[n])).join('\n')
+  check('the medical register exports to its own Excel file', /^Medical-register-\d{4}-\d{2}-\d{2}\.xlsx$/.test(xl.suggestedFilename()), xl.suggestedFilename())
+  check('the medical register and its Excel file keep no patient name and no illness', !/QQPATIENT|ZZILLNESS/.test(stored) && !/QQPATIENT|ZZILLNESS/.test(xlText) && stored.includes('MED-'))
+
+  await page.locator('.tabs').getByRole('link', { name: 'Medical' }).click().catch(() => {})
+  await page.goto(`${BASE}/#/med/result`)
+  page.once('dialog', (d) => d.accept())
+  await t.getByRole('button', { name: 'Clear this claim from this computer' }).click()
+  await t.getByRole('button', { name: 'Work out the medical bill' }).waitFor()
+  const draft = await page.evaluate(() => localStorage.getItem('med.draft') ?? '')
+  check('"Clear this claim" removes the patient and illness from this computer', !/QQPATIENT|ZZILLNESS/.test(draft))
+
+  const dbs = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))
+  const other = await page.evaluate(() => [localStorage.getItem('ta.draft'), localStorage.getItem('ltc.draft')])
+  check('the medical run left the TA and LTC drafts and registers alone', other.every((x) => x === null) && !dbs.includes('ta-bill-register') && !dbs.includes('ltc-register'), dbs.join(', '))
+  await context.close()
+}
+
 async function ltcRun(browser, outside, problems) {
   const { context, page } = await watchedPage(browser, outside, problems)
   await page.goto(`${BASE}/#/ltc`)
@@ -384,6 +495,7 @@ async function main() {
 
     await teamTrip(browser, outside, problems)
     await ltcRun(browser, outside, problems)
+    await medRun(browser, outside, problems)
 
     check('no request left the app (no analytics, no outside calls)', outside.length === 0, outside.join(', ') || 'only the app\'s own address')
     check('no console errors or warnings (this includes any security-policy violation)', problems.length === 0, problems.join(' | '))

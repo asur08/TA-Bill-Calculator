@@ -162,6 +162,42 @@ DA.
 **Storage.** The LTC form is saved in the browser under its own key (`ltc.draft`) and the LTC register in its own
 database (`ltc-register`). Nothing is sent anywhere.
 
+## Medical claims (the Medical tab)
+
+For serving officers with a CGHS card. The officer fills in the patient (self or a family member), the hospital, the
+ward and the dates, and one row for each line of the hospital bill. The app then:
+- pays each package, procedure, test and consultation up to its CGHS rate, adjusted for the city (Tier I, II or III),
+  the hospital type (NABH or not; a hospital not on the CGHS list counts as non-NABH in an emergency) and the ward;
+- uses the lower of the ward the officer is entitled to (from basic pay) and the ward taken;
+- pays room rent and ICU up to the CGHS daily limit, and medicines at the price paid;
+- asks the office to decide an item with no CGHS code, an implant, an emergency with no certificate, a referral to a
+  hospital not on the CGHS list, and a parent who is not declared dependent;
+- warns about a stay longer than the package days, a missing referral number, and a claim more than 180 days after
+  discharge.
+
+**The CGHS rate list is not in the app yet.** The app never makes up rates. Until the official list is added, every
+coded item is shown as claimed and needs a decision, and the Medical tab says so. To add the list, put it in an Excel
+or CSV file with the columns `code, name, group, rate, wardAdjust, packageDays` (rate in rupees, the Tier I NABH
+semi-private rate; wardAdjust Y or N) and run:
+
+```bash
+node scripts/cghs-import.mjs cghs-list.xlsx 2025-10 "CGHS notification dt 03.10.2025" 2025-10-13
+```
+
+It checks every row (no repeated codes, a rate on every row) and writes `src/rules/medical/data/cghs-rates.json` only
+if the whole list passes. The checker names the rate list a bill was made with, so a bill made before an update is
+not mistaken for a changed bill.
+
+**Health details stay private.** The patient's name and the illness are printed on the form for the office, but the
+.medbill file name, the medical register and its Excel file never hold them. "Clear this claim from this computer"
+removes the claim from the browser once it is printed and downloaded.
+
+**To confirm.** The ward bands, the city, hospital and ward factors, the room and ICU limits and the time limit are in
+`src/rules/medical/medRates.ts`. Kochi is taken as Tier II until confirmed.
+
+**Storage.** The medical form is saved under its own key (`med.draft`) and the medical register in its own database
+(`med-register`). Nothing is sent anywhere.
+
 ## On the web
 
 The app is published with GitHub Pages at **https://asur08.github.io/TA-Bill-Calculator/**. Every change to `main` is
