@@ -137,3 +137,25 @@ describe('differs from team trip', () => {
     expect(select.options[0].textContent).toBe('Choose your class')
   })
 })
+
+describe('team trip help, and no team file', () => {
+  test('the form explains how a team trip works, step by step', async () => {
+    render(<Harness />)
+    await userEvent.click(screen.getByText('How a team trip works'))
+    const steps = screen.getByRole('list', { name: 'Team trip steps' })
+    expect(within(steps).getAllByRole('listitem')).toHaveLength(6)
+    expect(steps).toHaveTextContent(/Share with team/)
+    expect(steps).toHaveTextContent(/Join team trip/)
+    expect(steps).toHaveTextContent(/differs from team trip/)
+  })
+
+  test('there is no "Open a team file" box and no team file download', async () => {
+    render(<Harness />)
+    expect(screen.queryByLabelText(/team file/i)).toBeNull()
+    await userEvent.click(screen.getByLabelText('This is a team trip'))
+    await userEvent.click(screen.getByRole('button', { name: 'Share with team' }))
+    expect(screen.queryByRole('button', { name: /team file/i })).toBeNull()
+    expect(screen.getByLabelText('Team link')).toBeInTheDocument()
+  })
+})
+

@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest'
 import { leaderClaim } from '../rules/fixtures'
 import { teamTripOf, type TeamTrip } from '../rules'
 import { decodeBill, encodeBill, snapshotOf } from './codec'
-import { LINK_MAX, readTeam, teamFileName, teamShare } from './teamLink'
+import { readTeam, teamShare } from './teamLink'
 import { calculateClaim, DEFAULT_SETTINGS } from '../rules'
 
 const PAGE = 'https://asur08.github.io/TA-Bill-Calculator/#/officer'
@@ -12,43 +12,37 @@ const dataOf = (link: string) => link.slice(link.indexOf('#/join/') + '#/join/'.
 
 describe('sharing a team trip', () => {
   test('a link to the same page with #/join/ and the trip, which reads back exactly', () => {
-    const s = teamShare(trip(), PAGE)
-    expect(s.kind).toBe('link')
-    if (s.kind !== 'link') return
-    expect(s.link.startsWith('https://asur08.github.io/TA-Bill-Calculator/#/join/')).toBe(true)
-    expect(s.link.length).toBeLessThanOrEqual(LINK_MAX)
-    expect(readTeam(s.link)).toEqual({ ok: true, trip: trip() })
-    expect(readTeam('#/join/' + dataOf(s.link))).toEqual({ ok: true, trip: trip() })
+    const link = teamShare(trip(), PAGE)
+    expect(link.startsWith('https://asur08.github.io/TA-Bill-Calculator/#/join/')).toBe(true)
+    expect(readTeam(link)).toEqual({ ok: true, trip: trip() })
+    expect(readTeam('#/join/' + dataOf(link))).toEqual({ ok: true, trip: trip() })
   })
 
   test('your test 3 on the raw link: nothing personal in it, before or after unpacking', () => {
-    const s = teamShare(trip(), PAGE)
-    if (s.kind !== 'link') throw new Error('expected a link')
-    const unpacked = LZString.decompressFromEncodedURIComponent(dataOf(s.link))!
-    for (const text of [s.link, unpacked]) {
+    const link = teamShare(trip(), PAGE)
+    const unpacked = LZString.decompressFromEncodedURIComponent(dataOf(link))!
+    for (const text of [link, unpacked]) {
       for (const value of ['Asha', 'Menon', 'Superintendent', 'EMP-55501', '6170000', '812300', '455500', '1366500', 'PNR-ZX81Q', 'PNR-TR77', 'economy', '2AC', 'IRCTC', '2500000', 'DL-1C-9911']) {
         expect(text).not.toContain(value)
       }
     }
   })
 
-  test('a trip too big for a link becomes a team file (TTM1:), which reads back exactly', () => {
+  test('a big trip is still a link (there is no team file), and reads back exactly', () => {
     const big = trip()
     big.hotels = Array.from({ length: 60 }, (_, i) => ({ ...big.hotels[0], id: `h${i}`, hotelName: `Hotel number ${i} with a long name ${'x'.repeat(i)}` }))
-    const s = teamShare(big, PAGE)
-    expect(s.kind).toBe('file')
-    if (s.kind !== 'file') return
-    expect(s.text.startsWith('TTM1:')).toBe(true)
-    expect(s.fileName).toBe(teamFileName(big))
-    expect(readTeam(s.text)).toEqual({ ok: true, trip: big })
+    const link = teamShare(big, PAGE)
+    expect(link).toContain('#/join/')
+    expect(readTeam(link)).toEqual({ ok: true, trip: big })
   })
 
-  test('file name: the team ID and revision', () => {
-    expect(teamFileName(trip())).toMatch(/^Team-T-ABCD-EFGH-rev\d+\.tabteam$/)
+  test('the old team file text is no longer read', () => {
+    const link = teamShare(trip(), PAGE)
+    expect(readTeam('TTM1:' + dataOf(link)).ok).toBe(false)
   })
 })
 
-describe('reading a team link or file from outside', () => {
+describe('reading a team link from outside', () => {
   const pack = (o: unknown) => '#/join/' + LZString.compressToEncodedURIComponent(JSON.stringify(o))
 
   test('damaged or empty text is refused', () => {
@@ -75,7 +69,7 @@ describe('reading a team link or file from outside', () => {
   })
 
   test('very long text is refused before it is unpacked', () => {
-    expect(readTeam('TTM1:' + 'A'.repeat(300_000))).toEqual({ ok: false, reason: 'tooLong' })
+    expect(readTeam('#/join/' + 'A'.repeat(300_000))).toEqual({ ok: false, reason: 'tooLong' })
   })
 })
 

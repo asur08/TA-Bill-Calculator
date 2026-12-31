@@ -1,4 +1,4 @@
-/** Opening a team link or file: which officer is this, then the shared part fills the form. */
+/** Opening a team link: which officer is this, then the shared part fills the form. */
 import { useEffect, useState } from 'react'
 import { readTeam } from '../../codec/teamLink'
 import type { TeamTrip } from '../../rules'

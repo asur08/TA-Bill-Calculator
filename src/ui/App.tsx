@@ -77,7 +77,7 @@ export default function App() {
             </div>
             {joinProblem && <p role="alert" className="error-box">{joinProblem}</p>}
             {joining && <JoinTeam trip={joining} onJoin={join} onCancel={() => openTeam(null)} />}
-            <OfficerForm key={claim.claimId} claim={claim} onChange={setClaim} errors={errors} showAll={showAll} onOpenTeam={(text) => openTeam(text)} />
+            <OfficerForm key={claim.claimId} claim={claim} onChange={setClaim} errors={errors} showAll={showAll} />
             <div className="actions">
               <button type="button" className="primary" onClick={workOut}>Work out the bill</button>
             </div>
