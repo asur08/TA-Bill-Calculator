@@ -13,12 +13,14 @@ export type Relation = (typeof RELATIONS)[number]
 export const RELATION_NAMES: Record<Relation, string> = { self: 'Self', spouse: 'Spouse', son: 'Son', daughter: 'Daughter', father: 'Father', mother: 'Mother', other: 'Other family member' }
 
 /** A CGHS-listed hospital uses its own facility rates; the other two are handled by rule. */
-export const HOSPITAL_TYPES = ['NABH', 'NON_NABH', 'SUPER', 'notListed', 'government'] as const
+export const HOSPITAL_TYPES = ['NABH', 'NON_NABH', 'SUPER', 'notListed', 'notListedNabh', 'government'] as const
 export type HospitalType = (typeof HOSPITAL_TYPES)[number]
 export const HOSPITAL_TYPE_NAMES: Record<HospitalType, string> = {
   NABH: 'CGHS-listed, NABH', NON_NABH: 'CGHS-listed, non-NABH', SUPER: 'CGHS-listed, super speciality',
-  notListed: 'Not on the CGHS list (emergency only)', government: 'Government hospital',
+  notListed: 'Not on the CGHS list (emergency only)', notListedNabh: 'Not on the CGHS list, NABH-accredited (emergency only)', government: 'Government hospital',
 }
+/** Not on the CGHS list: paid only in an emergency. */
+export const isNotListed = (h: HospitalType) => h === 'notListed' || h === 'notListedNabh'
 export const isListed = (h: HospitalType): h is Facility => h === 'NABH' || h === 'NON_NABH' || h === 'SUPER'
 
 export type Visit = 'inpatient' | 'opd'

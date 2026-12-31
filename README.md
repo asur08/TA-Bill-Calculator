@@ -183,7 +183,8 @@ A tier is offered only when all nine files are loaded.
 **How a line is worked out.** Allowed = the lower of the bill and the CGHS rate × quantity, at the entitled ward's rate
 (basic pay up to Rs 36,500 general, up to Rs 50,500 semi-private, above that private; OM dt 28.10.2022). A lower ward
 stayed in gets the lower rate. Same sitting: 100%, 50%, 25%, highest rate first. Other side: 50%. Within an earlier
-package period: 75%. Hospital not on the CGHS list (emergency): NON NABH rate of the city. CS(MA): the rates of the
+package period: 75%. Hospital not on the CGHS list (emergency): the NABH rate of the city if the hospital is NABH-accredited,
+otherwise the NON NABH rate. CS(MA): the rates of the
 nearest CGHS city. "Unlisted" and GST-note codes, medicines, implants and other free entries go to the checker, and
 the total says "plus N items pending".
 

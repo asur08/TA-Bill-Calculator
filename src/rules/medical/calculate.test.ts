@@ -91,6 +91,19 @@ describe('hospital and city', () => {
     expect(calc(c).checklist.map((i) => i.id)).toContain('emergency')
   })
 
+  test('not on the CGHS list but NABH-accredited (emergency): NABH rate or the bill, whichever is less', () => {
+    const c = medClaim({ hospitalType: 'notListedNabh' })
+    expect(line(c, 'ag001').allowed).toBe(4770000)
+    expect(line(c, 'ag001').reason).toContain('NABH rate (hospital not on the CGHS list but NABH-accredited, emergency)')
+    expect(calc(c).checklist.map((i) => i.id)).toContain('emergency')
+    expect(calc(c).checklist.map((i) => i.id)).not.toContain('referral')
+  })
+
+  test('the KIMS caesarean claim: OG005 at the NABH semi-private rate of Thiruvananthapuram is Rs 56,700', () => {
+    const c = medClaim({ hospitalType: 'notListedNabh', city: 'Thiruvananthapuram', admitted: '2026-01-27', discharged: '2026-02-02', items: [cghsItem('OG005', 14468007)] })
+    expect(calc(c).totalAllowed).toBe(5670000)
+  })
+
   test('a government hospital is paid as billed (TO CONFIRM)', () => {
     const l = line(medClaim({ hospitalType: 'government' }), 'ag001')
     expect(l).toMatchObject({ allowed: 6000000, rate: null })
