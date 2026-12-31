@@ -13,7 +13,7 @@ const billText = () => encodeBill({ v: 1, claim: test1Claim(), printed: snapshot
 describe('navigation', () => {
   test('opens on the officer form', () => {
     render(<App />)
-    expect(screen.getByRole('heading', { level: 1, name: 'TA Bill Calculator' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1, name: 'Claims Calculator' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 2, name: 'Officer form' })).toBeInTheDocument()
   })
 

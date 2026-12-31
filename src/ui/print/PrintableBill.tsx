@@ -74,7 +74,7 @@ function BillQr({ claim, result }: Props) {
         {exp.fits ? <QrBlock text={exp.text} /> : <p className="qr-missing">Claim too large for a QR code — submit file <strong>{exp.fileName}</strong> with this bill.</p>}
       </div>
       <div className="foot-text">
-        <p>For the Bill Section: scan this code with the TA Bill Calculator's Checker to work out the bill again.</p>
+        <p>For the Bill Section: scan this code with the Claims Calculator's TA Checker to work out the bill again.</p>
         <p>Claim {claim.claimId}{claim.team ? ` · Team trip ${claim.team.id}, officer ${claim.team.seat}` : ''}</p>
       </div>
     </div>

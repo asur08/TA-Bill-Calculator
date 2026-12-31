@@ -23,7 +23,7 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <h1>TA Bill Calculator</h1>
+        <h1>Claims Calculator</h1>
         <nav aria-label="Claim type" className="tabs">
           {TABS.map((t) => (
             <a key={t.section} href={HREF[t.section]} aria-current={section === t.section ? 'page' : undefined} onClick={(e) => { e.preventDefault(); go(t.section) }}>
