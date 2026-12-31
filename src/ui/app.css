@@ -138,3 +138,8 @@ td.differs { background: #fff6e0; outline: 2px solid #8a5a00; outline-offset: -2
 .team-help summary { cursor: pointer; font-weight: 600; color: var(--accent, #1d4f91); }
 .team-help ol { margin: 0.5rem 0 0; padding-left: 1.3rem; }
 .team-help li { margin: 0.35rem 0; }
+
+/* Claim type tabs (TA bill | LTC | Medical) */
+.tabs { margin-bottom: 0.25rem; }
+.tabs a { font-weight: 600; }
+.screen-nav nav { padding-top: 0.5rem; border-top: 1px solid var(--line); }

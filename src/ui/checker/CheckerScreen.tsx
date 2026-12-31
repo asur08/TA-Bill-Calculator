@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { compareWithPrinted, decodeBill, type PrintedSnapshot } from '../../codec/codec'
+import { kindFailureMessage, kindOfText } from '../../codec/kindCodec'
 import { entryFrom, sameClaimContent, type RegisterEntry } from '../../register/entry'
 import { findRegisterOverlaps, findSharedDays } from '../../register/overlap'
 import { roomIssues } from '../../register/roomChecks'
@@ -31,6 +32,11 @@ export function CheckerScreen({ settings, register, active = true }: { settings:
   const [saveError, setSaveError] = useState('')
 
   const load = (text: string) => {
+    const other = kindOfText(text)
+    if (other === 'ltc' || other === 'medical') {
+      setMessage(kindFailureMessage('otherKind', 'tour', other))
+      return
+    }
     const r = decodeBill(text)
     if (!r.ok) {
       setMessage(decodeFailureMessage(r.reason))

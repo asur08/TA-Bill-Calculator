@@ -54,6 +54,13 @@ describe('three ways to load a bill', () => {
 })
 
 describe('bad files', () => {
+  test('an LTC or medical bill says which tab to open it in', async () => {
+    renderChecker()
+    openFile('LTC1:anything')
+    expect(await screen.findByText('This is an LTC bill, not a TA bill. Open it in the LTC tab.')).toBeInTheDocument()
+    openFile('MED1:anything')
+    expect(await screen.findByText('This is a medical bill, not a TA bill. Open it in the Medical tab.')).toBeInTheDocument()
+  })
   test('a file that is not a bill', async () => {
     renderChecker()
     openFile('hello')
