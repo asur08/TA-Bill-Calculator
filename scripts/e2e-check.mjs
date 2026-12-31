@@ -168,7 +168,7 @@ async function teamTrip(browser, outside, problems) {
   }
   await b.page.locator('fieldset', { hasText: 'Journey 2' }).getByLabel('Scheduled arrival').fill('2026-02-04T21:30')
   await b.page.locator('fieldset', { hasText: 'Hotel stay 1' }).getByLabel('Hotel bill attached').check()
-  check('the changed journey is marked "differs from team trip" on the form', (await b.page.getByText('differs from team trip').count()) === 1)
+  check('the changed journey is marked "differs from team trip" on the form', (await b.page.locator('.badge', { hasText: 'differs from team trip' }).count()) === 1)
   const fileB = await downloadBill(b.page, 'team-officer-2')
   const dagger = await b.page.locator('.printable-bill').getByText('† differs from team trip').count()
   check('the printed bill marks the change with † and the footnote', dagger >= 1)

@@ -1,27 +1,40 @@
 /**
- * Team trip: the option, the team size and the officer's own number, and "Share with team".
- * Sharing makes a link (or, when too long, a file) holding only the journeys, rooms and purpose.
+ * Team trip: how it works, the option, the team size and the officer's own number, and "Share with team".
+ * Sharing makes a link holding only the journeys, rooms and purpose.
  */
 import { useState } from 'react'
 import { MAX_TEAM, MIN_TEAM, newTeamId, teamTripOf, type Claim } from '../../rules'
-import { teamShare, type TeamShare } from '../../codec/teamLink'
-import { downloadText } from '../download'
-import { readText } from '../readText'
+import { teamShare } from '../../codec/teamLink'
 import { CheckField, SelectField } from '../fields'
 
 interface Props {
   claim: Claim
   set: (patch: Partial<Claim>) => void
-  /** A team file was opened: the app asks which officer this is, then fills the form. */
-  onOpenTeam?: (text: string) => void
+}
+
+/** The steps, in plain words, for every officer on the team. */
+function TeamHelp() {
+  return (
+    <details className="team-help">
+      <summary>How a team trip works</summary>
+      <ol aria-label="Team trip steps">
+        <li><strong>One officer starts it.</strong> Tick "This is a team trip", choose how many officers are in the team, and your own officer number (usually 1).</li>
+        <li><strong>Enter the trip once.</strong> Add the journeys and the hotel rooms. In each room, tick the officers who stayed in it.</li>
+        <li><strong>Send it to the team.</strong> Tap "Share with team", then "Send on WhatsApp" (or "Copy link"). The link carries only the journeys, the rooms and the purpose: no names, pay, fares or ticket numbers.</li>
+        <li><strong>Each officer opens the link</strong> on their own phone or computer, picks their officer number and taps "Join team trip". The journeys and their rooms are filled in.</li>
+        <li><strong>Each officer adds their own details:</strong> name, designation, pay, class of travel, fare, ticket number, taxi and advance. If something was different for you (for example you came back a day later), change it; the bill marks it "differs from team trip".</li>
+        <li><strong>Each officer prints their own bill.</strong> The team ID is printed on every bill, so the office can check the team's bills side by side. If the trip changes, the first officer changes it and taps "Share with team" again.</li>
+      </ol>
+    </details>
+  )
 }
 
 const numbers = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => ({ value: String(from + i), label: String(from + i) }))
 
-export function TeamPanel({ claim, set, onOpenTeam }: Props) {
+export function TeamPanel({ claim, set }: Props) {
   const team = claim.team
-  const [share, setShare] = useState<TeamShare | null>(null)
+  const [share, setShare] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
   const start = () => {
@@ -75,6 +88,7 @@ export function TeamPanel({ claim, set, onOpenTeam }: Props) {
   return (
     <section aria-labelledby="team-h">
       <h3 id="team-h">Team trip</h3>
+      <TeamHelp />
       <CheckField
         label="This is a team trip"
         hint="Two to six officers on the same trip. One officer enters the journeys and rooms once and shares them; each officer then adds only their own details."
@@ -90,40 +104,18 @@ export function TeamPanel({ claim, set, onOpenTeam }: Props) {
           </div>
           <button type="button" onClick={shareNow}>Share with team</button>
           <p className="hint">No names, pay, fares or ticket numbers are in the link: only the journeys, the rooms and the purpose. Share again after changing them.</p>
-          {share?.kind === 'link' && (
+          {share && (
             <div className="share-box">
               <label>
                 Team link
-                <input type="text" readOnly value={share.link} className="select-all" onFocus={(e) => e.target.select()} />
+                <input type="text" readOnly value={share} className="select-all" onFocus={(e) => e.target.select()} />
               </label>
-              <button type="button" onClick={() => copy(share.link)}>Copy link</button>
-              <button type="button" onClick={() => whatsApp(share.link)}>Send on WhatsApp</button>
+              <button type="button" onClick={() => copy(share)}>Copy link</button>
+              <button type="button" onClick={() => whatsApp(share)}>Send on WhatsApp</button>
               {copied && <span role="status">Copied</span>}
             </div>
           )}
-          {share?.kind === 'file' && (
-            <div className="share-box">
-              <p>The trip is too long for a link. Download the team file and send it to the team; each officer opens it here.</p>
-              <button type="button" onClick={() => downloadText(share.fileName, share.text)}>Download team file</button>
-            </div>
-          )}
         </>
-      )}
-      {onOpenTeam && (
-        <div className="field">
-          <label>
-            Open a team file (.tabteam)
-            <input
-              type="file"
-              accept=".tabteam,text/plain"
-              onChange={async (e) => {
-                const file = e.target.files?.[0]
-                e.target.value = ''
-                if (file) onOpenTeam(await readText(file))
-              }}
-            />
-          </label>
-        </div>
       )}
     </section>
   )

@@ -134,3 +134,7 @@ td.differs { background: #fff6e0; outline: 2px solid #8a5a00; outline-offset: -2
   .team-compare .lines td { display: block; text-align: left; }
   .team-compare .lines td::before { display: block; margin-bottom: 0.15rem; }
 }
+.team-help { margin: 0.25rem 0 0.75rem; }
+.team-help summary { cursor: pointer; font-weight: 600; color: var(--accent, #1d4f91); }
+.team-help ol { margin: 0.5rem 0 0; padding-left: 1.3rem; }
+.team-help li { margin: 0.35rem 0; }

@@ -45,8 +45,8 @@ browser's own storage (IndexedDB) on that computer.
   **Share with team**: a link with **Copy link** and **Send on WhatsApp** buttons. The trip rides in the part of the
   address after `#`, which browsers never send to any server. The link holds only the journeys (places, dates and
   times), the rooms (dates, hotel, bill number, amounts, adults, who was in it) and the purpose: **no name, designation,
-  employee ID, pay, fare, class, ticket number, taxi or advance** (tested). A trip too long for a 2,000-character link
-  becomes a `.tabteam` file to send instead ("Open a team file" on the form).
+  employee ID, pay, fare, class, ticket number, taxi or advance** (tested). There is no team file: a long trip is
+  simply a longer link. The form has a "How a team trip works" box with the six steps in plain words.
 - **Joining.** Opening the link asks "Which officer are you?" (and, if a claim is already in the form, whether to replace
   it; the officer details are kept). The journeys and the officer's own rooms are filled in; the officer adds their own
   details, class, fare, ticket number, taxi and advance. Anything changed from the team trip is marked "differs from team
@@ -211,7 +211,7 @@ Windows, Noto on phones).
 - `src/register/` — IndexedDB register, the overlap check, the shared hotel bill checks, the team comparison, and the
   Excel export (SheetJS).
 - `src/rules/share.ts`, `src/rules/team.ts` — shares of a room or a team ticket, and the team trip (what goes in the link,
-  a member's copy, what differs). `src/codec/teamLink.ts` — the team link and `.tabteam` file, checked field by field.
+  a member's copy, what differs). `src/codec/teamLink.ts` — the team link, checked field by field.
 - `src/ui/` — the screens. They only call the engine; they never work out amounts. The officer's result and the checker's
   result are the same component, so they cannot show different figures.
 - `build/csp.ts` — the content security policy added to the built page: it may only use files from its own address.

@@ -237,8 +237,7 @@ describe('the checker keeps its bill while another screen is open', () => {
 describe('opening a team link', () => {
   const link = () => {
     const s = teamShare(teamTripOf(leaderClaim()), 'http://localhost/#/officer')
-    if (s.kind !== 'link') throw new Error('expected a link')
-    return s.link.slice(s.link.indexOf('#'))
+    return s.slice(s.indexOf('#'))
   }
   const draft = () => JSON.parse(localStorage.getItem('ta.draft')!)
 
