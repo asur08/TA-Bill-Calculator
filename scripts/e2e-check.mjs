@@ -324,6 +324,7 @@ async function ltcRun(browser, outside, problems) {
   await t.getByRole('button', { name: 'Add return journey' }).click()
   const j2 = t.locator('fieldset', { hasText: 'Journey 2' })
   await j2.getByLabel('Date and time of departure').fill('2026-05-10T21:00')
+  await j2.getByLabel('Fare paid for these people (Rs)').fill('3300')
   await j2.getByLabel('Ticket or PNR number').fill('PNR-L2')
   await t.getByLabel('Encash 10 days of earned leave with this LTC').check()
   await t.getByLabel('Date of submitting the claim').fill('2026-05-20')

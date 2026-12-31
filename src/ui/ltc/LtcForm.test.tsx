@@ -55,14 +55,15 @@ describe('the LTC form', () => {
     expect(screen.queryByLabelText('Fare of your entitled class for the same journey (Rs)')).toBeNull()
   })
 
-  test('Add return journey swaps the places and leaves the date blank', async () => {
+  test('Add return journey swaps the places and leaves the date, ticket and fares blank', async () => {
     const user = userEvent.setup()
     const spy = vi.fn()
     const c = ltcHomeTownClaim()
     render(<Harness start={{ ...c, journeys: [c.journeys[0]] }} spy={spy} />)
     await user.click(screen.getByRole('button', { name: 'Add return journey' }))
     const last = spy.mock.calls.at(-1)![0] as LtcClaim
-    expect(last.journeys[1]).toMatchObject({ from: 'Madurai', to: 'Kochi', departure: '', memberIds: ['m1', 'm2', 'm3'], fare: 330000 })
+    expect(last.journeys[1]).toMatchObject({ from: 'Madurai', to: 'Kochi', departure: '', ticketNo: '', memberIds: ['m1', 'm2', 'm3'], fare: 0 })
+    expect(last.journeys[1].entitledClassFare).toBeUndefined()
   })
 
   test('the block is shown once a journey has a date', () => {

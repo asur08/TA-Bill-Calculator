@@ -30,7 +30,8 @@ export function LtcJourneyRows({ claim, set, err }: Props) {
     bookingChannel: 'IRCTC', specialSector: false,
   })
   const last = claim.journeys.at(-1)
-  const addReturn = () => last && set({ journeys: [...claim.journeys, { ...last, id: newRowId('j'), from: last.to, to: last.from, departure: '', ticketNo: '' }] })
+  /** The way back: places swapped, same people and class; date, ticket and fares left blank (a return fare is rarely the same). */
+  const addReturn = () => last && set({ journeys: [...claim.journeys, { ...last, id: newRowId('j'), from: last.to, to: last.from, departure: '', ticketNo: '', fare: 0, entitledClassFare: undefined }] })
   const level = claim.officer.payLevel
 
   return (
