@@ -68,7 +68,7 @@ export function itemLines(c: MedClaim, book: RateBook): { lines: KindLine[]; fla
     } else {
       const rule = it.group === 'implant' ? MED_RULES.implant : MED_RULES.other
       lines.push({ ...base, allowed: it.amountPaid, rule, reason: 'Shown as claimed until decided', flagId: `item:${it.id}` })
-      question(`item:${it.id}`, rule, `'${it.description}': is this admissible (implants at their CGHS ceiling rate)?`)
+      question(`item:${it.id}`, rule, it.group === 'implant' ? `'${it.description}': is this admissible (implants at their CGHS ceiling rate)?` : `'${it.description}': is this admissible?`)
     }
   }
   return { lines, flags, warnings }

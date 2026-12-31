@@ -65,4 +65,9 @@ describe('CGHS rates for each bill item', () => {
     expect(r.flags[1].question).toBe("'Stent': is this admissible (implants at their CGHS ceiling rate)?")
     expect(r.lines.map((l) => l.allowed)).toEqual([50000, 9000000])
   })
+
+  test('an "other" item is asked about without mentioning implants', () => {
+    const c = referralClaim({ items: [{ id: 'o', group: 'other', code: '', description: 'Attendant bed', qty: 1, amountPaid: 50000, billNo: '' }] })
+    expect(itemLines(c, book).flags[0].question).toBe("'Attendant bed': is this admissible?")
+  })
 })
