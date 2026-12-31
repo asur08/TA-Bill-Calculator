@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",
-    "check:e2e": "vite build && node scripts/e2e-check.mjs"
+    "check:e2e": "vite build && node scripts/e2e-check.mjs",
+    "import:cghs": "node scripts/import-cghs.ts"
   },
   "dependencies": {
     "idb": "^8.0.4",

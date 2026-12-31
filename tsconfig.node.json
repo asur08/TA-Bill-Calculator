@@ -19,5 +19,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "build/csp.ts"]
+  "include": ["vite.config.ts", "build/csp.ts", "scripts/import-cghs.ts", "scripts/cghs/parseCghs.ts"]
 }

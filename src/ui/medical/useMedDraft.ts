@@ -4,9 +4,9 @@ import type { MedClaim } from '../../rules/medical'
 import { todayLocal } from '../claimFactory'
 import { emptyMedClaim, newMedId } from './medFactory'
 
-/** Its own key: the TA and LTC drafts are never read or written here. */
+/** Its own key: the TA and LTC drafts are never read or written here. A draft from the old medical form is dropped. */
 const KEY = 'med.draft'
-const fresh = () => emptyMedClaim(todayLocal(), newMedId())
+const fresh = () => emptyMedClaim(todayLocal(), newMedId(), null)
 
 function load(): MedClaim {
   try {
@@ -17,7 +17,6 @@ function load(): MedClaim {
   }
 }
 
-/** The medical claim being typed, kept in this browser until "Start new" or "Clear this claim". */
 export function useMedDraft(): [MedClaim, (c: MedClaim) => void, () => void] {
   const [claim, setState] = useState<MedClaim>(load)
   const set = useCallback((c: MedClaim) => {

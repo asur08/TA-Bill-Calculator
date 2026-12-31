@@ -2,81 +2,65 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, test } from 'vitest'
-import App from '../App'
 import { MedForm } from './MedForm'
 import { emptyMedClaim } from './medFactory'
-import { referralClaim, testRateBook } from '../../rules/medical/fixtures'
-import type { MedClaim, RateBook } from '../../rules/medical'
+import { medClaim, realBook } from '../../rules/medical/fixtures'
+import type { MedClaim } from '../../rules/medical'
 
-function Harness({ start, book = testRateBook() }: { start: MedClaim; book?: RateBook }) {
+function Harness({ start }: { start: MedClaim }) {
   const [c, setC] = useState(start)
-  return <MedForm claim={c} onChange={setC} showAll={false} book={book} bookEmpty={book.items.length === 0} />
+  return <><MedForm claim={c} onChange={setC} showAll={false} book={realBook} /><output data-testid="claim">{JSON.stringify(c)}</output></>
 }
+const claimNow = () => JSON.parse(screen.getByTestId('claim').textContent!) as MedClaim
 
 describe('the medical form', () => {
-  test('has the medical boxes and the entitled ward', () => {
-    render(<Harness start={referralClaim()} />)
-    for (const l of ['CGHS card number', 'Patient is', "Patient's name", 'Kind of treatment', 'Hospital name', 'City type of the hospital', 'Ward taken', 'Date of admission', 'Date of discharge', 'CGHS referral number', 'Medical advance taken (Rs)']) {
+  test('has the boxes, no patient name and no illness, and shows the entitled ward', () => {
+    render(<Harness start={medClaim()} />)
+    for (const l of ['Scheme', 'CGHS card number', 'Patient', 'Hospital type', 'Hospital name', 'City for rates', 'Admitted or OPD', 'Date of admission', 'Date of discharge', 'Ward stayed in']) {
       expect(screen.getByLabelText(l)).toBeInTheDocument()
     }
-    expect(screen.getByText('Entitled ward: Private (from basic pay)')).toBeInTheDocument()
-    expect(screen.queryByText(/rate list has not been added/)).toBeNull()
+    expect(screen.queryByLabelText(/patient's name|diagnosis|illness/i)).toBeNull()
+    expect(screen.getByText('Entitled ward: Semi-private (basic pay up to Rs 50,500)')).toBeInTheDocument()
   })
 
-  test('the code picker fills the code and the description of a new item', async () => {
+  test('the city list has only cities with loaded rates; any other city gets the message', async () => {
     const user = userEvent.setup()
-    render(<Harness start={{ ...referralClaim(), items: [] }} />)
-    await user.click(screen.getByRole('button', { name: 'Add bill item' }))
-    await user.type(screen.getByLabelText('CGHS code or name'), 'chole')
-    await user.keyboard('{ArrowDown}{Enter}')
+    render(<Harness start={medClaim()} />)
+    const city = screen.getByLabelText('City for rates')
+    expect(within(city).getAllByRole('option').map((o) => o.textContent)).toEqual(['Choose…', 'Kochi', 'Thiruvananthapuram', 'Another city'])
+    await user.selectOptions(city, 'Another city')
+    expect(screen.getByText('Rates for this city are not loaded yet. Ask your accounts section.')).toBeInTheDocument()
+  })
+
+  test('find a CGHS code by name; the item gets the code', async () => {
+    const user = userEvent.setup()
+    render(<Harness start={{ ...medClaim(), items: [] }} />)
+    await user.click(screen.getByRole('button', { name: 'Add CGHS item' }))
     const item = screen.getByRole('group', { name: 'Bill item 1' })
-    expect(within(item).getByLabelText('What it is')).toHaveValue('Laparoscopic cholecystectomy')
-    expect(within(item).getByLabelText('CGHS code or name')).toHaveValue('P-101')
+    await user.type(within(item).getByLabelText('Find CGHS code or name'), 'oesophagus atresia')
+    await user.click(within(item).getByRole('option', { name: /AG001/ }))
+    expect(claimNow().items[0]).toMatchObject({ kind: 'cghs', code: 'AG001' })
+    expect(within(item).getByText('AG001 — Atresia of Oesophagus and Tracheo Oesophageal Fistula')).toBeInTheDocument()
+    await user.selectOptions(within(item).getByLabelText('How it was done'), 'sameSitting')
+    expect(claimNow().items[0].mode).toBe('sameSitting')
   })
 
-  test('room rent has no code picker', async () => {
+  test('free-entry lines say they go to the checker', async () => {
     const user = userEvent.setup()
-    render(<Harness start={{ ...referralClaim(), items: [] }} />)
-    await user.click(screen.getByRole('button', { name: 'Add bill item' }))
-    await user.selectOptions(screen.getByLabelText('Kind of item'), 'room')
-    expect(screen.queryByLabelText('CGHS code or name')).toBeNull()
+    render(<Harness start={{ ...medClaim(), items: [] }} />)
+    await user.click(screen.getByRole('button', { name: 'Add other item (medicines, implants…)' }))
+    const item = screen.getByRole('group', { name: 'Bill item 1' })
+    expect(within(item).getByText('The checker decides this item.')).toBeInTheDocument()
+    await user.selectOptions(within(item).getByLabelText('Kind of item'), 'implant')
+    expect(claimNow().items[0].kind).toBe('implant')
   })
 
-  test('with no rate list, the form says so', () => {
-    render(<Harness start={emptyMedClaim('2026-06-20', 'MED-1')} book={{ ...testRateBook(), items: [] }} />)
-    expect(screen.getByRole('note')).toHaveTextContent('The CGHS rate list has not been added yet.')
-  })
-})
-
-describe('the Medical tab', () => {
-  test('a complete claim (no codes, no rate list) is worked out; TA and LTC drafts untouched', async () => {
+  test('OPD asks for the visit date only; the rate list follows the date', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('ta.draft', 'TA')
-    localStorage.setItem('ltc.draft', 'LTC')
-    const c = referralClaim({ items: referralClaim().items.map((i) => ({ ...i, code: '' })) })
-    localStorage.setItem('med.draft', JSON.stringify(c))
-    window.location.hash = '#/med'
-    render(<App />)
-    await user.click(await screen.findByRole('button', { name: 'Work out the medical bill' }))
-    expect(window.location.hash).toBe('#/med/result')
-    expect(localStorage.getItem('ta.draft')).toBe('TA')
-    expect(localStorage.getItem('ltc.draft')).toBe('LTC')
+    render(<Harness start={emptyMedClaim('2026-06-20', 'MED-1', realBook)} />)
+    await user.selectOptions(screen.getByLabelText('Admitted or OPD'), 'opd')
+    expect(screen.queryByLabelText('Date of admission')).toBeNull()
+    expect(screen.getByLabelText('Date of OPD visit')).toBeInTheDocument()
+    expect(claimNow().rateListDate).toBe('2025-10-13')
   })
-
-  test('a claim with boxes missing shows one summary', async () => {
-    const user = userEvent.setup()
-    window.location.hash = '#/med'
-    render(<App />)
-    await user.click(await screen.findByRole('button', { name: 'Work out the medical bill' }))
-    expect(screen.getByRole('alert')).toHaveTextContent(/before the medical bill can be worked out/)
-  })
-})
-
-test('the Medical tab has its own checker and register', async () => {
-  const user = userEvent.setup()
-  window.location.hash = '#/med/checker'
-  render(<App />)
-  expect(await screen.findByLabelText('Open a .medbill file')).toBeInTheDocument()
-  await user.click(screen.getAllByRole('link', { name: 'Register' }).find((a) => a.getAttribute('href') === '#/med/register')!)
-  expect(await screen.findByRole('heading', { name: 'Medical register' })).toBeInTheDocument()
 })

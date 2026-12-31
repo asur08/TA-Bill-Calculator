@@ -4,22 +4,28 @@ import type { MedEntry } from '../../register/medEntry'
 import { calculateMedical } from '../../rules/medical'
 import { KindMenu } from '../kinds/KindMenu'
 import type { KindRoute } from '../useSection'
-import { MedForm } from './MedForm'
-import { MedResultScreen } from './MedResult'
 import { MedChecker } from './MedChecker'
+import { MedForm } from './MedForm'
 import { MedRegister } from './MedRegister'
+import { MedResultScreen } from './MedResult'
+import { useCghsBook } from './useCghsBook'
 import { useMedDraft } from './useMedDraft'
-import { useRateBook } from './useRateBook'
 
-/** The Medical tab (CGHS, serving officers): its own form, draft, checker and register, apart from TA and LTC. */
+/** The Medical tab (CGHS and CS(MA)): its own form, draft, checker and register, apart from TA and LTC. */
 export function MedSection({ route, go }: { route: KindRoute; go: (r: KindRoute) => void }) {
   const [claim, setClaim, reset] = useMedDraft()
-  const { book, empty, problem } = useRateBook()
+  const { book, problem } = useCghsBook()
   const [showAll, setShowAll] = useState(false)
-  /** The medical register: its own database, never the TA or LTC one. */
-  const store = useMemo(() => openKindStore<MedEntry>('med-register'), [])
+  /** Its own database; the register of the earlier medical form ('med-register') is not used. */
+  const store = useMemo(() => openKindStore<MedEntry>('cghs-register'), [])
   useEffect(() => () => store.close(), [store])
+  // A new claim gets the latest rate list once the list has loaded.
+  useEffect(() => {
+    if (book && claim.rateListDate === '') setClaim({ ...claim, rateListDate: book.lists[book.lists.length - 1]?.effectiveFrom ?? '' })
+  }, [book, claim, setClaim])
+
   const workOut = () => {
+    if (!book) return
     if (calculateMedical(claim, book).errors.length > 0) { setShowAll(true); return }
     go('result')
   }
@@ -33,24 +39,19 @@ export function MedSection({ route, go }: { route: KindRoute; go: (r: KindRoute)
       <KindMenu label="Medical screens" base="med" route={route} go={go} />
       <main>
         {problem && <p role="alert" className="error-box">{problem}</p>}
-        {route === 'form' && (
+        {!book && !problem && <p>Loading the CGHS rate list…</p>}
+        {book && route === 'form' && (
           <section>
             <h2>Medical claim</h2>
-            <p className="hint">For CGHS card holders. The form is kept in this browser until you start a new claim: on a shared computer, use "Start new medical claim" when you are done.</p>
-            <div className="toolbar">
-              <button type="button" onClick={startNew}>Start new medical claim</button>
-            </div>
-            <MedForm key={claim.claimId} claim={claim} onChange={setClaim} showAll={showAll} book={book} bookEmpty={empty} />
-            <div className="actions">
-              <button type="button" className="primary" onClick={workOut}>Work out the medical bill</button>
-            </div>
+            <p className="hint">For CGHS card holders and CS(MA). Rates are loaded for Tier II cities (Kochi and Thiruvananthapuram). The form is kept in this browser until you start a new claim.</p>
+            <div className="toolbar"><button type="button" onClick={startNew}>Start new medical claim</button></div>
+            <MedForm key={claim.claimId} claim={claim} onChange={setClaim} showAll={showAll} book={book} />
+            <div className="actions"><button type="button" className="primary" onClick={workOut}>Work out the medical bill</button></div>
           </section>
         )}
-        {route === 'result' && <MedResultScreen claim={claim} book={book} onClear={() => { reset(); go('form') }} />}
+        {book && route === 'result' && <MedResultScreen claim={claim} book={book} onClear={() => { reset(); go('form') }} />}
         {/* Kept on the page (hidden) so a bill being checked is not lost when another medical screen is opened. */}
-        <div hidden={route !== 'checker'}>
-          <MedChecker store={store} book={book} />
-        </div>
+        {book && <div hidden={route !== 'checker'}><MedChecker store={store} book={book} /></div>}
         {route === 'register' && <MedRegister store={store} />}
       </main>
     </>

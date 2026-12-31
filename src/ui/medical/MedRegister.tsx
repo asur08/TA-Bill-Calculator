@@ -3,7 +3,7 @@ import type { KindStore } from '../../register/kindStore'
 import { medRegisterIssues } from '../../register/medChecks'
 import type { MedEntry } from '../../register/medEntry'
 import { formatRupees } from '../../rules'
-import { PATIENT_NAMES } from '../../rules/medical'
+import { RELATION_NAMES } from '../../rules/medical'
 import { todayLocal } from '../claimFactory'
 import { formatDateTime } from '../format'
 
@@ -32,7 +32,7 @@ export function MedRegister({ store }: { store: KindStore<MedEntry> }) {
   return (
     <section>
       <h2>Medical register</h2>
-      <p>Medical bills passed on this computer. Kept in this browser only, apart from the TA and LTC registers. It keeps no patient name and no illness.</p>
+      <p>Medical bills passed on this computer. Kept in this browser only, apart from the TA and LTC registers.</p>
       {problem && <p role="alert" className="error">{problem}</p>}
       {entries && entries.length === 0 && <p>No medical bills have been passed in this browser yet.</p>}
       {issues.length > 0 && (
@@ -52,9 +52,9 @@ export function MedRegister({ store }: { store: KindStore<MedEntry> }) {
                 <td data-label="Passed on">{formatDateTime(e.passedAt)}</td>
                 <td data-label="Claim ID">{e.claimId}</td>
                 <td data-label="Officer">{e.employeeId.trim() ? `${e.officerName} (${e.employeeId})` : e.officerName}</td>
-                <td data-label="Patient">{PATIENT_NAMES[e.patientRelation]}</td>
+                <td data-label="Patient">{RELATION_NAMES[e.patient]}</td>
                 <td data-label="Hospital">{e.hospitalName}</td>
-                <td data-label="Allowed" className="num">{formatRupees(e.totalAllowed)}</td>
+                <td data-label="Allowed" className="num">{formatRupees(e.totalAllowed)}{e.pendingCount > 0 ? ` (+${e.pendingCount} pending)` : ''}</td>
               </tr>
             ))}
           </tbody>

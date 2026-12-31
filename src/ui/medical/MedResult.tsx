@@ -1,19 +1,18 @@
 import { useMemo } from 'react'
-import { printedOf } from '../../codec/kindCodec'
-import { medCodec, medFileName } from '../../codec/medCodec'
+import { medCodec, medFileName, medPrintedOf } from '../../codec/medCodec'
+import { formatDate } from '../../rules'
 import { calculateMedical, type MedClaim, type RateBook } from '../../rules/medical'
 import { downloadText } from '../download'
-import { KindBill } from '../kinds/KindBill'
+import { MedBill } from './MedBill'
 import { MedPrintable } from './print/MedPrintable'
-import { medPrintTitle } from './print/medForm'
 
 function printMed(c: MedClaim): void {
   const before = document.title
-  document.title = medPrintTitle(c)
+  const day = c.visit === 'opd' ? c.opdDate : c.admitted
+  document.title = ['Medical Bill', c.officer.name.trim(), day ? formatDate(day) : ''].filter(Boolean).join(' - ')
   try { window.print() } finally { document.title = before }
 }
 
-/** The worked-out medical bill, its print and file buttons, and "Clear this claim" for shared computers. */
 export function MedResultScreen({ claim, book, onClear }: { claim: MedClaim; book: RateBook; onClear: () => void }) {
   const result = useMemo(() => calculateMedical(claim, book), [claim, book])
   if (result.errors.length > 0) {
@@ -28,7 +27,7 @@ export function MedResultScreen({ claim, book, onClear }: { claim: MedClaim; boo
       </section>
     )
   }
-  const save = () => downloadText(medFileName(claim), medCodec.encode({ v: 1, claim, printed: printedOf(result) }))
+  const save = () => downloadText(medFileName(claim), medCodec.encode({ v: 1, claim, printed: medPrintedOf(result) }))
   const clear = () => {
     if (window.confirm('Clear this medical claim from this computer? Download the .medbill file first if you still need it.')) onClear()
   }
@@ -36,10 +35,8 @@ export function MedResultScreen({ claim, book, onClear }: { claim: MedClaim; boo
     <>
       <section aria-labelledby="med-result-h" className="screen-only">
         <h2 id="med-result-h">Medical bill</h2>
-        <KindBill result={result} />
-        <p className="hint">
-          Print the bill (or save it as PDF), sign it, and give it to the accounts section with the .medbill file and the hospital papers. They open the file on the Medical Checker.
-        </p>
+        <MedBill result={result} />
+        <p className="hint">Print the bill (or save it as PDF), sign it, and give it to the accounts section with the .medbill file and the papers. They open the file on the Medical Checker.</p>
         <div className="actions">
           <button type="button" className="primary" onClick={() => printMed(claim)}>Print or save as PDF</button>
           <button type="button" onClick={save}>Download .medbill</button>
@@ -47,7 +44,7 @@ export function MedResultScreen({ claim, book, onClear }: { claim: MedClaim; boo
           <button type="button" onClick={clear}>Clear this claim from this computer</button>
         </div>
       </section>
-      <MedPrintable claim={claim} result={result} book={book} />
+      <MedPrintable claim={claim} result={result} />
     </>
   )
 }

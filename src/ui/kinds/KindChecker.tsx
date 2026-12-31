@@ -1,5 +1,5 @@
 /**
- * The checker for LTC and medical bills: open the file, work it out again, compare with the printed figures, decide the
+ * The checker for LTC bills: open the file, work it out again, compare with the printed figures, decide the
  * flagged items, and pass the bill into that tab's own register. (The TA checker is separate and unchanged.)
  */
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
@@ -30,8 +30,6 @@ export interface KindCheckerProps<C extends Base, E extends KindEntryBase & { cl
   /** Things to look at before passing, given the bills already passed. */
   issuesFor: (saved: E[], entry: E) => string[]
   store: KindStore<E>
-  /** How the register stores a claim (e.g. without health details), so a re-opened bill is recognised. */
-  asStored?: (c: C) => C
 }
 
 const SAVE_FAILED = 'Could not save to the register in this browser. Nothing was saved. Private browsing or blocked storage can cause this.'
@@ -76,7 +74,7 @@ export function KindChecker<C extends Base, E extends KindEntryBase & { claim: C
     return () => { on = false }
   }, [claimId, p.store])
 
-  const sameBill = !!existing && !!loaded && sameContent(existing.claim, (p.asStored ?? ((c: C) => c))(loaded.claim))
+  const sameBill = !!existing && !!loaded && sameContent(existing.claim, loaded.claim)
   const canPass = !!view && view.final.errors.length === 0 && !existing
 
   const save = async (entry: E) => {

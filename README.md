@@ -164,39 +164,32 @@ database (`ltc-register`). Nothing is sent anywhere.
 
 ## Medical claims (the Medical tab)
 
-For serving officers with a CGHS card. The officer fills in the patient (self or a family member), the hospital, the
-ward and the dates, and one row for each line of the hospital bill. The app then:
-- pays each package, procedure, test and consultation up to its CGHS rate, adjusted for the city (Tier I, II or III),
-  the hospital type (NABH or not; a hospital not on the CGHS list counts as non-NABH in an emergency) and the ward;
-- uses the lower of the ward the officer is entitled to (from basic pay) and the ward taken;
-- pays room rent and ICU up to the CGHS daily limit, and medicines at the price paid;
-- asks the office to decide an item with no CGHS code, an implant, an emergency with no certificate, a referral to a
-  hospital not on the CGHS list, and a parent who is not declared dependent;
-- warns about a stay longer than the package days, a missing referral number, and a claim more than 180 days after
-  discharge.
+For CGHS card holders and CS(MA). Works like the LTC tab: its own form, draft, checker and register, apart from TA and LTC.
+The claim holds the patient's relationship only: no patient name and no illness.
 
-**The CGHS rate list is not in the app yet.** The app never makes up rates. Until the official list is added, every
-coded item is shown as claimed and needs a decision, and the Medical tab says so. To add the list, put it in an Excel
-or CSV file with the columns `code, name, group, rate, wardAdjust, packageDays` (rate in rupees, the Tier I NABH
-semi-private rate; wardAdjust Y or N) and run:
+**Rates.** The CGHS rate lists (OM dt 03.10.2025, in force from 13.10.2025) are in `src/data/cghs-rates.json`, made from
+the CSV files in `data/cghs-raw/`. Tier II (Kochi, Thiruvananthapuram) is loaded. To add Tier I or Tier III, put its
+nine CSV files (3 hospital types × 3 wards) in `data/cghs-raw/`, add its cities to `src/data/cghs-cities.json`, and run:
 
 ```bash
-node scripts/cghs-import.mjs cghs-list.xlsx 2025-10 "CGHS notification dt 03.10.2025" 2025-10-13
+npm run import:cghs
 ```
 
-It checks every row (no repeated codes, a rate on every row) and writes `src/rules/medical/data/cghs-rates.json` only
-if the whole list passes. The checker names the rate list a bill was made with, so a bill made before an update is
-not mistaken for a changed bill.
+The import reads the tier, hospital type and ward from the columns (not the file names). It stops and writes nothing if
+a code is missing from a file, appears twice, or is named differently in two files. A new rate list is added with
+`npm run import:cghs -- --from YYYY-MM-DD`; older lists are kept, and each claim keeps the date of the list it used.
+A tier is offered only when all nine files are loaded.
 
-**Health details stay private.** The patient's name and the illness are printed on the form for the office, but the
-.medbill file name, the medical register and its Excel file never hold them. "Clear this claim from this computer"
-removes the claim from the browser once it is printed and downloaded.
+**How a line is worked out.** Allowed = the lower of the bill and the CGHS rate × quantity, at the entitled ward's rate
+(basic pay up to Rs 36,500 general, up to Rs 50,500 semi-private, above that private; OM dt 28.10.2022). A lower ward
+stayed in gets the lower rate. Same sitting: 100%, 50%, 25%, highest rate first. Other side: 50%. Within an earlier
+package period: 75%. Hospital not on the CGHS list (emergency): NON NABH rate of the city. CS(MA): the rates of the
+nearest CGHS city. "Unlisted" and GST-note codes, medicines, implants and other free entries go to the checker, and
+the total says "plus N items pending".
 
-**To confirm.** The ward bands, the city, hospital and ward factors, the room and ICU limits and the time limit are in
-`src/rules/medical/medRates.ts`. Kochi is taken as Tier II until confirmed.
-
-**Storage.** The medical form is saved under its own key (`med.draft`) and the medical register in its own database
-(`med-register`). Nothing is sent anywhere.
+**TO CONFIRM** (marked in `src/rules/medical/settings.ts`): government hospitals paid as billed; days beyond the
+package period; ward charges (WC001) during a package; ICU codes CC001/CC007 including room rent; package lengths
+chosen from the code's speciality and name; the time limit, approval limits and rounding.
 
 ## On the web
 
