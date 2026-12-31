@@ -3,6 +3,7 @@ import { calculateMedical } from '../../rules/medical'
 import { KindMenu } from '../kinds/KindMenu'
 import type { KindRoute } from '../useSection'
 import { MedForm } from './MedForm'
+import { MedResultScreen } from './MedResult'
 import { useMedDraft } from './useMedDraft'
 import { useRateBook } from './useRateBook'
 
@@ -38,7 +39,7 @@ export function MedSection({ route, go }: { route: KindRoute; go: (r: KindRoute)
             </div>
           </section>
         )}
-        {route === 'result' && <section><h2>Medical bill</h2></section>}
+        {route === 'result' && <MedResultScreen claim={claim} book={book} onClear={() => { reset(); go('form') }} />}
       </main>
     </>
   )
