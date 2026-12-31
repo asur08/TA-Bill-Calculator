@@ -1,6 +1,6 @@
 import { formatRupees } from '../../rules'
 import {
-  availableCities, CGHS_CITIES, CITY_NOT_LOADED, entitledWard, HOSPITAL_TYPE_NAMES, HOSPITAL_TYPES, listOn, RELATION_NAMES, RELATIONS,
+  availableCities, CGHS_CITIES, isNotListed, CITY_NOT_LOADED, entitledWard, HOSPITAL_TYPE_NAMES, HOSPITAL_TYPES, listOn, RELATION_NAMES, RELATIONS,
   SCHEME_NAMES, validateMed, WARD_NAMES, WARDS, wardBandOn, type MedClaim, type RateBook,
 } from '../../rules/medical'
 import { SelectField, MoneyField, TextField } from '../fields'
@@ -48,7 +48,7 @@ export function MedForm({ claim, onChange, showAll, book }: Props) {
   const entitled = claim.officer.basicPay > 0 ? entitledWard(claim.officer.basicPay, first) : null
   const band = wardBandOn(first)
   const bandText = entitled === 'GENERAL' ? `basic pay up to ${formatRupees(band.generalUpTo).replace(/\.00$/, '')}` : entitled === 'SEMI' ? `basic pay up to ${formatRupees(band.semiUpTo).replace(/\.00$/, '')}` : `basic pay above ${formatRupees(band.semiUpTo).replace(/\.00$/, '')}`
-  const nearest = claim.scheme === 'csma' || claim.hospitalType === 'notListed'
+  const nearest = claim.scheme === 'csma' || isNotListed(claim.hospitalType)
 
   return (
     <form className="officer-form" onSubmit={(e) => e.preventDefault()} noValidate>
