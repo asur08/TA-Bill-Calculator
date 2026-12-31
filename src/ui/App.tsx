@@ -1,7 +1,8 @@
 import { LtcSection } from './ltc/LtcSection'
 import { MedSection } from './medical/MedSection'
 import { TaSection } from './TaSection'
-import { useSection, type Section } from './useSection'
+import { useRef } from 'react'
+import { useSection, type KindRoute, type Section } from './useSection'
 import './app.css'
 
 const TABS: { section: Section; label: string }[] = [
@@ -14,6 +15,11 @@ const HREF: Record<Section, string> = { ta: '#/officer', ltc: '#/ltc', med: '#/m
 /** Three tabs, one per kind of claim. The TA tab stays on the page (hidden) so a bill in its checker is kept. */
 export default function App() {
   const [section, route, go] = useSection()
+  // Once opened, the LTC and Medical tabs stay on the page (hidden), on the screen they were last on.
+  const last = useRef<Partial<Record<Section, KindRoute>>>({})
+  if (section !== 'ta' && route) last.current[section] = route
+  const ltcRoute = last.current.ltc
+  const medRoute = last.current.med
   return (
     <div className="app">
       <header className="app-header">
@@ -29,8 +35,16 @@ export default function App() {
       <div hidden={section !== 'ta'}>
         <TaSection />
       </div>
-      {section === 'ltc' && <LtcSection route={route ?? 'form'} go={(r) => go('ltc', r)} />}
-      {section === 'med' && <MedSection route={route ?? 'form'} go={(r) => go('med', r)} />}
+      {ltcRoute && (
+        <div hidden={section !== 'ltc'}>
+          <LtcSection route={ltcRoute} go={(r) => go('ltc', r)} />
+        </div>
+      )}
+      {medRoute && (
+        <div hidden={section !== 'med'}>
+          <MedSection route={medRoute} go={(r) => go('med', r)} />
+        </div>
+      )}
     </div>
   )
 }

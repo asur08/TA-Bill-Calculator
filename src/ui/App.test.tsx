@@ -348,3 +348,23 @@ describe('claim type tabs', () => {
     expect(within(tabs()).getByRole('link', { name: 'TA bill' })).toHaveAttribute('aria-current', 'page')
   })
 })
+
+describe('the LTC tab keeps its checker bill while the TA tab is open', () => {
+  test('a bill opened in the LTC checker is still there after a visit to the TA tab', async () => {
+    const user = userEvent.setup()
+    const { ltcCodec } = await import('../codec/ltcCodec')
+    const { printedOf } = await import('../codec/kindCodec')
+    const { calculateLtc } = await import('../rules/ltc')
+    const { ltcHomeTownClaim } = await import('../rules/ltc/fixtures')
+    const c = ltcHomeTownClaim()
+    window.location.hash = '#/ltc/checker'
+    render(<App />)
+    fireEvent.change(screen.getByLabelText('Open an .ltcbill file'), { target: { files: [new File([ltcCodec.encode({ v: 1, claim: c, printed: printedOf(calculateLtc(c)) })], 'b.ltcbill')] } })
+    expect(await screen.findByText('No differences from the printed bill')).toBeInTheDocument()
+    const tabs = screen.getByRole('navigation', { name: 'Claim type' })
+    await user.click(within(tabs).getByRole('link', { name: 'TA bill' }))
+    await user.click(within(tabs).getByRole('link', { name: 'LTC' }))
+    await user.click(within(screen.getByRole('navigation', { name: 'LTC screens' })).getByRole('link', { name: 'Checker' }))
+    expect(screen.getByText('No differences from the printed bill')).toBeInTheDocument()
+  })
+})

@@ -1,8 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { openKindStore } from '../../register/kindStore'
+import type { LtcEntry } from '../../register/ltcEntry'
 import { calculateLtc } from '../../rules/ltc'
 import { KindMenu } from '../kinds/KindMenu'
 import type { KindRoute } from '../useSection'
+import { LtcChecker } from './LtcChecker'
 import { LtcForm } from './LtcForm'
+import { LtcRegister } from './LtcRegister'
 import { LtcResultScreen } from './LtcResult'
 import { useLtcDraft } from './useLtcDraft'
 
@@ -10,6 +14,9 @@ import { useLtcDraft } from './useLtcDraft'
 export function LtcSection({ route, go }: { route: KindRoute; go: (r: KindRoute) => void }) {
   const [claim, setClaim, reset] = useLtcDraft()
   const [showAll, setShowAll] = useState(false)
+  /** The LTC register: its own database, never the TA one. */
+  const store = useMemo(() => openKindStore<LtcEntry>('ltc-register'), [])
+  useEffect(() => () => store.close(), [store])
   const workOut = () => {
     if (calculateLtc(claim).errors.length > 0) {
       setShowAll(true)
@@ -39,6 +46,11 @@ export function LtcSection({ route, go }: { route: KindRoute; go: (r: KindRoute)
           </section>
         )}
         {route === 'result' && <LtcResultScreen claim={claim} />}
+        {/* Kept on the page (hidden) so a bill being checked is not lost when another LTC screen is opened. */}
+        <div hidden={route !== 'checker'}>
+          <LtcChecker store={store} />
+        </div>
+        {route === 'register' && <LtcRegister store={store} />}
       </main>
     </>
   )
