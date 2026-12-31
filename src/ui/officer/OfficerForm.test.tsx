@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { describe, expect, test } from 'vitest'
+import { beforeEach, describe, expect, test } from 'vitest'
 import { OfficerForm } from './OfficerForm'
+import { resetFormationCache } from './useFormation'
 import { emptyClaim } from '../claimFactory'
 import { validateClaim, type Claim } from '../../rules'
 
@@ -91,8 +92,8 @@ describe('officer details', () => {
     render(<Harness />)
     expect(screen.queryByLabelText('Designation (type it)')).toBeNull()
     await user.selectOptions(screen.getByLabelText('Designation'), 'Other (type it)')
-    await user.type(screen.getByLabelText('Designation (type it)'), 'Superintendent')
-    expect(latest.officer.designation).toBe('Superintendent')
+    await user.type(screen.getByLabelText('Designation (type it)'), 'Ranger')
+    expect(latest.officer.designation).toBe('Ranger')
     expect(screen.getByLabelText('Designation')).toHaveValue('other')
     await setLevel(user, '8')
     expect(latest.officer).toMatchObject({ payLevel: 8, basicPay: 4760000 })
@@ -100,10 +101,10 @@ describe('officer details', () => {
 
   test('a saved claim with a designation not on the list, and a basic pay that is not a step, opens unchanged', () => {
     const c = emptyClaim('2026-02-10', 'TA-T')
-    c.officer = { ...c.officer, designation: 'Superintendent', payLevel: 7, basicPay: 5610000 }
+    c.officer = { ...c.officer, designation: 'Ranger', payLevel: 7, basicPay: 5610000 }
     render(<Harness initial={c} />)
     expect(screen.getByLabelText('Designation')).toHaveValue('other')
-    expect(screen.getByLabelText('Designation (type it)')).toHaveValue('Superintendent')
+    expect(screen.getByLabelText('Designation (type it)')).toHaveValue('Ranger')
     expect(screen.getByLabelText('Basic pay (Rs)')).toHaveValue('5610000')
     expect(screen.getByRole('option', { name: 'Rs 56,100 (not a pay step of Level 7)' })).toBeInTheDocument()
     expect(latest.officer.basicPay).toBe(5610000)
@@ -476,5 +477,60 @@ describe('odd dates never blank the form', () => {
     c.journeys = [{ id: 'j1', from: 'A', to: 'B', mode: 'train', travelClass: '1AC', trainType: 'regular', departure: '1999-01-01T10:00', arrival: '1999-01-01T12:00', farePaid: 0, ticketNo: '' }]
     render(<Harness initial={c} />)
     expect(screen.getByLabelText('Scheduled departure')).toHaveValue('1999-01-01T10:00')
+  })
+})
+
+describe('formation: Directorate or Commissionerate', () => {
+  beforeEach(() => { localStorage.clear(); resetFormationCache() })
+  const designationNames = () => within(screen.getByLabelText('Designation')).getAllByRole('option').map((o) => o.textContent)
+
+  test('starts on Directorate; choosing Commissionerate shows its designations, and picking one fills its level', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    expect(screen.getByLabelText('Formation')).toHaveValue('directorate')
+    expect(within(screen.getByLabelText('Formation')).getAllByRole('option').map((o) => o.textContent)).toEqual(['Directorate', 'Commissionerate'])
+    await user.selectOptions(screen.getByLabelText('Formation'), 'commissionerate')
+    const names = designationNames()
+    expect(names.slice(1, 4)).toEqual(['Principal Chief Commissioner', 'Chief Commissioner', 'Principal Commissioner'])
+    expect(names).toHaveLength(1 + 16 + 1)
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Superintendent')
+    expect(latest.officer).toMatchObject({ designation: 'Superintendent', payLevel: 8, basicPay: 4760000 })
+  })
+
+  test('the browser remembers the formation for the next form', async () => {
+    const user = userEvent.setup()
+    const first = render(<Harness />)
+    await user.selectOptions(screen.getByLabelText('Formation'), 'commissionerate')
+    first.unmount()
+    render(<Harness />)
+    expect(screen.getByLabelText('Formation')).toHaveValue('commissionerate')
+  })
+
+  test('a claim with a Commissionerate designation opens on Commissionerate', () => {
+    const c = emptyClaim('2026-02-10', 'TA-T')
+    render(<Harness initial={{ ...c, officer: { ...c.officer, designation: 'Inspector', payLevel: 7 } }} />)
+    expect(screen.getByLabelText('Formation')).toHaveValue('commissionerate')
+    expect(screen.getByLabelText('Designation')).toHaveValue('Inspector')
+  })
+
+  test('switching formation clears a designation that is not in the new list, and keeps one that is', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Tax Assistant')
+    await user.selectOptions(screen.getByLabelText('Formation'), 'commissionerate')
+    expect(latest.officer.designation).toBe('Tax Assistant')
+    await user.selectOptions(screen.getByLabelText('Designation'), 'Inspector')
+    await user.selectOptions(screen.getByLabelText('Formation'), 'directorate')
+    expect(latest.officer.designation).toBe('')
+  })
+
+  test('a typed designation ("Other") is kept when the formation changes', async () => {
+    const user = userEvent.setup()
+    render(<Harness />)
+    await user.selectOptions(screen.getByLabelText('Designation'), 'other')
+    await user.type(screen.getByLabelText('Designation (type it)'), 'Ranger')
+    await user.selectOptions(screen.getByLabelText('Formation'), 'commissionerate')
+    expect(latest.officer.designation).toBe('Ranger')
+    expect(screen.getByLabelText('Designation (type it)')).toHaveValue('Ranger')
   })
 })

@@ -2,6 +2,11 @@
 
 Formerly "TA Bill Calculator". The web address stays https://asur08.github.io/TA-Bill-Calculator/ so saved links keep working.
 
+**Directorate or Commissionerate.** The officer details start with a "Formation" choice. It only changes the designation
+list: Directorate (Additional Director General … Intelligence Officer) or Commissionerate (Principal Chief Commissioner,
+Level 17 … Inspector, Level 7); the staff below are the same in both. Picking a designation fills its usual pay level.
+The browser remembers the choice for all three tabs; it is not stored in claims, so bill files and registers are unchanged.
+
 Works out **tour TA bills** under the CCS TA rules (DoE OM 19030/1/2017-E.IV dt 13.07.2017) for officers, and lets the
 accounts section **check and pass** them. Built for CBIC, Kochi.
 

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { DESIGNATIONS, designationNamed } from './designations'
+import { COMMISSIONERATE_DESIGNATIONS, DESIGNATIONS, designationNamed, designationsFor, formationOf } from './designations'
 
 describe('designations and their pay levels', () => {
   test('the office list, in order of seniority', () => {
@@ -36,7 +36,50 @@ describe('designations and their pay levels', () => {
 
   test('found by name ignoring case and spaces; anything else is not on the list', () => {
     expect(designationNamed(' intelligence officer ')?.level).toBe(7)
-    expect(designationNamed('Superintendent')).toBeNull()
+    expect(designationNamed('Ranger')).toBeNull()
     expect(designationNamed('')).toBeNull()
+  })
+})
+
+describe('Commissionerate designations', () => {
+  test('the Commissionerate list, in order of seniority, with the same staff below Inspector', () => {
+    expect(COMMISSIONERATE_DESIGNATIONS.map((d) => [d.name, d.level])).toEqual([
+      ['Principal Chief Commissioner', 17],
+      ['Chief Commissioner', 16],
+      ['Principal Commissioner', 15],
+      ['Commissioner', 14],
+      ['Additional Commissioner', 13],
+      ['Joint Commissioner', 12],
+      ['Deputy Commissioner', 11],
+      ['Assistant Commissioner', 10],
+      ['Superintendent', 8],
+      ['Inspector', 7],
+      ['Executive Assistant', 6],
+      ['Tax Assistant', 4],
+      ['Lower Division Clerk', 2],
+      ['Head Havaldar', 2],
+      ['Havaldar', 1],
+      ['Multi-Tasking Staff', 1],
+    ])
+    expect(COMMISSIONERATE_DESIGNATIONS.filter((d) => d.toConfirm)).toEqual([])
+  })
+
+  test('Superintendent: Level 8, or 9 for senior officers', () => {
+    const d = designationNamed('superintendent')!
+    expect(d.levels).toEqual([8, 9])
+    expect(d.note).toMatch(/Level 9 for senior officers/)
+  })
+
+  test('each formation has its own list', () => {
+    expect(designationsFor('directorate')).toBe(DESIGNATIONS)
+    expect(designationsFor('commissionerate')).toBe(COMMISSIONERATE_DESIGNATIONS)
+  })
+
+  test('the formation a designation belongs to; null for staff found in both, or for a typed designation', () => {
+    expect(formationOf('Inspector')).toBe('commissionerate')
+    expect(formationOf(' Joint Director ')).toBe('directorate')
+    expect(formationOf('Tax Assistant')).toBeNull()
+    expect(formationOf('Ranger')).toBeNull()
+    expect(formationOf('')).toBeNull()
   })
 })

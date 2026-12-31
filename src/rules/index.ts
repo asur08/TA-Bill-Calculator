@@ -15,7 +15,7 @@ export {
   RATES_VERSION, EARLIEST_RATE_DATE, getDailyRates, getEntitlement, X_CLASS_HOTEL,
   AUTHORISED_AIR_AGENTS, SELF_CERTIFY_MAX_LEVEL, PAY_MATRIX, payStepsOf,
 } from './rates'
-export { DESIGNATIONS, designationNamed, type Designation } from './designations'
+export { COMMISSIONERATE_DESIGNATIONS, DESIGNATIONS, designationNamed, designationsFor, FORMATION_NAMES, FORMATIONS, formationOf, type Designation, type Formation } from './designations'
 export { RULES, ruleLabel } from './ruleRefs'
 export { samePlace, looksLikePlace } from './place'
 export { applyTeamTrip, newTeamId, teamDiffs, journeyName, hotelName, type TeamDiffs, teamHotelOf, teamJourneyOf, teamTripOf, MAX_TEAM, MIN_TEAM } from './team'
