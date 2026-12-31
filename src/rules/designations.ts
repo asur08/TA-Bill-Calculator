@@ -1,4 +1,4 @@
-/** Designations offered on the officer form, with the pay level each one usually carries. */
+/** Designations offered on the officer form, with the pay level each one usually carries. This list is for a Directorate. */
 
 export interface Designation {
   name: string
@@ -31,10 +31,44 @@ export const DESIGNATIONS: Designation[] = [
   { name: 'Multi-Tasking Staff', level: 1 },
 ]
 
-const clean = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+/** The staff below Inspector / Intelligence Officer: the same posts in a Directorate and a Commissionerate. */
+const SHARED_STAFF = DESIGNATIONS.slice(DESIGNATIONS.findIndex((d) => d.name === 'Executive Assistant'))
 
-/** The listed designation with this name (case and spaces ignored), or null for anything else. */
+/** Designations offered when the officer's formation is a Commissionerate. */
+export const COMMISSIONERATE_DESIGNATIONS: Designation[] = [
+  { name: 'Principal Chief Commissioner', level: 17 },
+  { name: 'Chief Commissioner', level: 16 },
+  { name: 'Principal Commissioner', level: 15 },
+  { name: 'Commissioner', level: 14 },
+  { name: 'Additional Commissioner', level: 13 },
+  { name: 'Joint Commissioner', level: 12 },
+  { name: 'Deputy Commissioner', level: 11 },
+  { name: 'Assistant Commissioner', level: 10 },
+  { name: 'Superintendent', level: 8, levels: [8, 9], note: 'Level 8, or Level 9 for senior officers. Change the pay level if needed.' },
+  { name: 'Inspector', level: 7 },
+  ...SHARED_STAFF,
+]
+
+export const FORMATIONS = ['directorate', 'commissionerate'] as const
+export type Formation = (typeof FORMATIONS)[number]
+export const FORMATION_NAMES: Record<Formation, string> = { directorate: 'Directorate', commissionerate: 'Commissionerate' }
+
+/** The designation list for a formation. */
+export function designationsFor(f: Formation): Designation[] {
+  return f === 'commissionerate' ? COMMISSIONERATE_DESIGNATIONS : DESIGNATIONS
+}
+
+const clean = (s: string) => s.trim().replace(/\s+/g, ' ').toLowerCase()
+const inList = (list: Designation[], name: string) => list.find((d) => clean(d.name) === clean(name)) ?? null
+
+/** The listed designation with this name, in either formation (case and spaces ignored), or null for anything else. */
 export function designationNamed(name: string): Designation | null {
-  const n = clean(name)
-  return DESIGNATIONS.find((d) => clean(d.name) === n) ?? null
+  return inList(DESIGNATIONS, name) ?? inList(COMMISSIONERATE_DESIGNATIONS, name)
+}
+
+/** The one formation whose list has this designation; null when both lists have it, or neither. */
+export function formationOf(name: string): Formation | null {
+  const dir = inList(DESIGNATIONS, name) !== null
+  const com = inList(COMMISSIONERATE_DESIGNATIONS, name) !== null
+  return dir === com ? null : dir ? 'directorate' : 'commissionerate'
 }

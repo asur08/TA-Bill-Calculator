@@ -111,12 +111,12 @@ describe('draft', () => {
   test('a designation typed under "Other", money and km boxes are all empty after a new claim', async () => {
     const user = userEvent.setup()
     const c = test1Claim()
-    c.officer.designation = 'Superintendent'
+    c.officer.designation = 'Ranger'
     c.other = { ...c.other, advance: 300000, purpose: 'Audit' }
     c.journeys[0] = { ...c.journeys[0], mode: 'road', travelClass: 'ownCar', km: 120, farePaid: 150000 }
     localStorage.setItem('ta.draft', JSON.stringify(c))
     render(<App />)
-    expect(screen.getByLabelText('Designation (type it)')).toHaveValue('Superintendent')
+    expect(screen.getByLabelText('Designation (type it)')).toHaveValue('Ranger')
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     await user.click(screen.getByRole('button', { name: 'Start new claim' }))
     expect(screen.queryByLabelText('Designation (type it)')).toBeNull()

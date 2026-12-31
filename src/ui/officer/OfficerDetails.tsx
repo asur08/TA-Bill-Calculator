@@ -3,8 +3,9 @@
  * its usual pay level and the first basic pay step of that level. Basic pay is picked from the level's pay steps.
  */
 import { useState } from 'react'
-import { DESIGNATIONS, designationNamed, formatRupees, payStepsOf, type Claim } from '../../rules'
+import { designationNamed, designationsFor, FORMATION_NAMES, FORMATIONS, formationOf, formatRupees, payStepsOf, type Claim, type Formation } from '../../rules'
 import { SelectField, TextField } from '../fields'
+import { setFormation, useFormation } from './useFormation'
 
 interface Props {
   officer: Claim['officer']
@@ -23,8 +24,18 @@ function payFor(level: number, basicPay: number): number {
 }
 
 export function OfficerDetails({ officer: o, set, err }: Props) {
+  const chosen = useFormation()
+  // A designation found in only one list shows that list, whatever was last chosen.
+  const formation = formationOf(o.designation) ?? chosen
+  const list = designationsFor(formation)
   const listed = designationNamed(o.designation)
   const [typing, setTyping] = useState(!listed && o.designation.trim() !== '')
+
+  const pickFormation = (v: string) => {
+    const f = v as Formation
+    setFormation(f)
+    if (listed && !designationsFor(f).includes(listed)) set({ designation: '' })
+  }
   const choice = listed ? listed.name : typing ? OTHER : ''
 
   const pickDesignation = (v: string) => {
@@ -50,13 +61,20 @@ export function OfficerDetails({ officer: o, set, err }: Props) {
 
   return (
     <div className="grid">
+      <SelectField
+        label="Formation"
+        value={formation}
+        onChange={pickFormation}
+        options={FORMATIONS.map((f) => ({ value: f, label: FORMATION_NAMES[f] }))}
+        hint="Directorate or Commissionerate: it decides which designations are listed."
+      />
       <TextField required label="Name" value={o.name} onChange={(v) => set({ name: v })} error={err('officer.name')} autoComplete="name" />
       <SelectField
         required
         label="Designation"
         value={choice}
         onChange={pickDesignation}
-        options={[{ value: '', label: 'Choose' }, ...DESIGNATIONS.map((d) => ({ value: d.name, label: d.name })), { value: OTHER, label: 'Other (type it)' }]}
+        options={[{ value: '', label: 'Choose' }, ...list.map((d) => ({ value: d.name, label: d.name })), { value: OTHER, label: 'Other (type it)' }]}
         error={typing ? undefined : err('officer.designation')}
         hint={note}
       />
