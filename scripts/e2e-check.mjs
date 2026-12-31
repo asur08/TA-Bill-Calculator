@@ -186,6 +186,100 @@ async function teamTrip(browser, outside, problems) {
   await b.context.close()
 }
 
+/** An LTC claim (the home town test claim) typed into the LTC tab, worked out, checked, passed and exported. */
+async function ltcRun(browser, outside, problems) {
+  const { context, page } = await watchedPage(browser, outside, problems)
+  await page.goto(`${BASE}/#/ltc`)
+  const t = page.locator('.ltc-tab')
+  await t.getByLabel('Name', { exact: true }).first().fill('R. Pillai')
+  await t.getByLabel('Designation', { exact: true }).selectOption('Intelligence Officer')
+  await t.getByLabel('Employee ID (optional)').fill('E2001')
+  await t.getByLabel('Pay level').selectOption('7')
+  await t.getByLabel('Basic pay (Rs)').selectOption({ label: 'Rs 56,900' })
+  await t.getByLabel('Headquarters').fill('Kochi')
+  await t.getByLabel('Declared home town').fill('Madurai')
+  await t.getByLabel('Leave from').fill('2026-05-02')
+  await t.getByLabel('Leave to').fill('2026-05-11')
+  const fam = (i) => t.locator('fieldset', { hasText: `Family member ${i}` })
+  await fam(1).getByLabel('Name').fill('R. Pillai')
+  await fam(1).getByLabel('Age').fill('45')
+  await t.getByRole('button', { name: 'Add family member' }).click()
+  await fam(2).getByLabel('Name').fill('S. Pillai')
+  await fam(2).getByLabel('Age').fill('42')
+  await t.getByRole('button', { name: 'Add family member' }).click()
+  await fam(3).getByLabel('Relation').selectOption('son')
+  await fam(3).getByLabel('Name').fill('A. Pillai')
+  await fam(3).getByLabel('Age').fill('9')
+  await t.getByRole('button', { name: 'Add journey' }).click()
+  const j1 = t.locator('fieldset', { hasText: 'Journey 1' })
+  await j1.getByLabel('Class travelled').selectOption('2AC')
+  await j1.getByLabel('Date and time of departure').fill('2026-05-02T20:00')
+  await j1.getByLabel('Fare paid for these people (Rs)').fill('3300')
+  await j1.getByLabel('Ticket or PNR number').fill('PNR-L1')
+  await t.getByRole('button', { name: 'Add return journey' }).click()
+  const j2 = t.locator('fieldset', { hasText: 'Journey 2' })
+  await j2.getByLabel('Date and time of departure').fill('2026-05-10T21:00')
+  await j2.getByLabel('Ticket or PNR number').fill('PNR-L2')
+  await t.getByLabel('Encash 10 days of earned leave with this LTC').check()
+  await t.getByLabel('Date of submitting the claim').fill('2026-05-20')
+  const wf = await sideways(page)
+  await page.screenshot({ path: `${ART}/ltc-form-360.png`, fullPage: true })
+  check('the LTC form fits a 360 px phone', wf <= 360, `scrollWidth ${wf}`)
+
+  await t.getByRole('button', { name: 'Work out the LTC bill' }).click()
+  await t.getByRole('heading', { level: 2, name: 'LTC bill' }).waitFor()
+  const total = await t.getByText('Rs 36,567.00', { exact: true }).count()
+  check('the LTC test claim gives Rs 36,567.00 (two fares and 10 days encashed)', total >= 1)
+  const wr = await sideways(page)
+  await page.screenshot({ path: `${ART}/ltc-result-360.png`, fullPage: true })
+  check('the LTC bill fits a 360 px phone', wr <= 360, `scrollWidth ${wr}`)
+
+  await page.emulateMedia({ media: 'print' })
+  await page.pdf({ path: `${ART}/ltc-bill.pdf`, format: 'A4', printBackground: true })
+  const pages = (readFileSync(`${ART}/ltc-bill.pdf`, 'latin1').match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length
+  check('the LTC bill prints on A4 with no QR code', pages >= 1 && pages <= 4 && (await page.locator('.ltc-print img, .ltc-print svg').count()) === 0, `${pages} page(s), artifacts/ltc-bill.pdf`)
+  await page.emulateMedia({ media: 'screen' })
+
+  const [file] = await Promise.all([page.waitForEvent('download'), t.getByRole('button', { name: 'Download .ltcbill' }).click()])
+  const path = `${ART}/${file.suggestedFilename()}`
+  await file.saveAs(path)
+  check('the .ltcbill file is named for the officer and the first journey', file.suggestedFilename() === 'LTC-E2001-2026-05-02.ltcbill' && readFileSync(path, 'utf8').startsWith('LTC1:'), file.suggestedFilename())
+
+  await page.goto(`${BASE}/#/checker`)
+  await page.getByLabel('Open a .tabill file').setInputFiles(path)
+  const wrongTab = await page.getByText('This is an LTC bill, not a TA bill. Open it in the LTC tab.').waitFor({ timeout: 10000 }).then(() => true, () => false)
+  check('the TA checker sends an .ltcbill file to the LTC tab', wrongTab)
+
+  await page.goto(`${BASE}/#/ltc/checker`)
+  await t.getByLabel('Open an .ltcbill file').setInputFiles(path)
+  const same = await t.getByText('No differences from the printed bill').waitFor({ timeout: 20000 }).then(() => true, () => false)
+  check('the LTC checker opens the file and finds no differences', same)
+  const wc = await sideways(page)
+  await page.screenshot({ path: `${ART}/ltc-checker-360.png`, fullPage: true })
+  check('the LTC checker fits a 360 px phone', wc <= 360, `scrollWidth ${wc}`)
+  await t.getByRole('button', { name: 'Pass bill' }).click()
+  await t.getByText(/is in the LTC register/).waitFor()
+
+  await page.reload()
+  await t.getByRole('navigation', { name: 'LTC screens' }).getByRole('link', { name: 'Register' }).click()
+  const row = t.locator('table[aria-label="Passed LTC bills"] tbody tr')
+  await row.first().waitFor()
+  const rowText = await row.first().innerText()
+  check('the passed LTC bill is in the LTC register after a reload', /Rs 36,567\.00/.test(rowText) && (await row.count()) === 1, rowText.replace(/\s+/g, ' ').slice(0, 80))
+  const wg = await sideways(page)
+  await page.screenshot({ path: `${ART}/ltc-register-360.png`, fullPage: true })
+  check('the LTC register fits a 360 px phone', wg <= 360, `scrollWidth ${wg}`)
+  const [xl] = await Promise.all([page.waitForEvent('download'), t.getByRole('button', { name: 'Export to Excel' }).click()])
+  await xl.saveAs(`${ART}/${xl.suggestedFilename()}`)
+  const head = readFileSync(`${ART}/${xl.suggestedFilename()}`).subarray(0, 2).toString('latin1')
+  check('the LTC register exports to its own Excel file', /^LTC-register-\d{4}-\d{2}-\d{2}\.xlsx$/.test(xl.suggestedFilename()) && head === 'PK', xl.suggestedFilename())
+
+  const taRegister = await page.evaluate(async () => (await indexedDB.databases()).map((d) => d.name))
+  const taDraft = await page.evaluate(() => localStorage.getItem('ta.draft'))
+  check('the LTC run left the TA draft and TA register alone', taDraft === null && !taRegister.includes('ta-bill-register'), taRegister.join(', '))
+  await context.close()
+}
+
 const sideways = (page) => page.evaluate(() => document.documentElement.scrollWidth)
 
 async function main() {
@@ -289,6 +383,7 @@ async function main() {
     check('settings screen fits a 360 px phone and marks what is to be confirmed', w5 <= 360 && (await page.getByText('TO CONFIRM').count()) === 2, `scrollWidth ${w5}`)
 
     await teamTrip(browser, outside, problems)
+    await ltcRun(browser, outside, problems)
 
     check('no request left the app (no analytics, no outside calls)', outside.length === 0, outside.join(', ') || 'only the app\'s own address')
     check('no console errors or warnings (this includes any security-policy violation)', problems.length === 0, problems.join(' | '))

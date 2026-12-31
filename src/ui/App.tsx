@@ -36,12 +36,12 @@ export default function App() {
         <TaSection />
       </div>
       {ltcRoute && (
-        <div hidden={section !== 'ltc'}>
+        <div className="ltc-tab" hidden={section !== 'ltc'}>
           <LtcSection route={ltcRoute} go={(r) => go('ltc', r)} />
         </div>
       )}
       {medRoute && (
-        <div hidden={section !== 'med'}>
+        <div className="med-tab" hidden={section !== 'med'}>
           <MedSection route={medRoute} go={(r) => go('med', r)} />
         </div>
       )}

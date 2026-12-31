@@ -6,8 +6,8 @@ import { KindLinesTable } from '../../kinds/KindLinesTable'
 import { ltcFormOf } from './ltcForm'
 import '../../print/print.css'
 
-const Pairs = ({ rows }: { rows: { label: string; value: string }[] }) => (
-  <dl className="totals">{rows.map((r) => <div key={r.label} className="total-row"><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl>
+const Pairs = ({ rows, totals = false }: { rows: { label: string; value: string }[]; totals?: boolean }) => (
+  <dl className={totals ? 'totals' : 'pairs'}>{rows.map((r) => <div key={r.label} className="total-row"><dt>{r.label}</dt><dd>{r.value}</dd></div>)}</dl>
 )
 
 export function LtcPrintable({ claim, result }: { claim: LtcClaim; result: KindResult }) {
@@ -38,7 +38,7 @@ export function LtcPrintable({ claim, result }: { claim: LtcClaim; result: KindR
       </table>
       {m.encashment && (<><h2>5. Leave encashment</h2><p>{m.encashment}</p></>)}
       <h2>{m.encashment ? '6' : '5'}. Amount</h2>
-      <Pairs rows={m.totals} />
+      <Pairs rows={m.totals} totals />
       <h2>Declarations</h2>
       <ul>{m.declarations.map((d) => <li key={d}>{d}</li>)}</ul>
       <h2>Certificates</h2>

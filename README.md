@@ -126,6 +126,42 @@ booked through Balmer Lawrie, Ashok Travels or IRCTC.
 A Level 5 or below flight that *was* allowed in advance is paid in full in economy; business or club class is paid at
 the economy fare the officer enters.
 
+## LTC claims (the LTC tab)
+
+The app has three tabs at the top: **TA bill**, **LTC** and **Medical**. The TA bill tab is the app as before; the
+other tabs do not change it. Each tab keeps its own form, its own file type and its own register, so an LTC bill can
+never be mixed up with a TA bill (the TA checker says "This is an LTC bill, not a TA bill. Open it in the LTC tab.").
+
+**What the LTC tab does.** The officer fills in the LTC details (home town or anywhere in India, the leave dates), the
+LTCs already used in this block, who travelled, and each ticket. The app then:
+- pays each ticket up to the fare of the class the officer may use on LTC (Levels 6 to 8 may not fly on LTC, except on
+  the special North East, J&K, Ladakh and Andaman & Nicobar sectors until 25.09.2028: they get the train fare they enter);
+- pays own car or taxi up to the bus or train fare entered;
+- works out leave encashed with LTC: (basic pay + DA) ÷ 30 × 10 days, up to 60 days in a career;
+- shows the four-year block (2026–2029 and so on) and its half, and asks the office to decide when the declared LTCs
+  already used leave none for this one, or when a family member may not count (a parent or sister not dependent, a
+  brother who is not a minor, a third child);
+- warns about late claims (30 days with an advance, 90 without), an advance drawn long before the journey, a journey
+  outside the leave, an air ticket not bought from the airline or an authorised agent, and a home town LTC that never
+  reaches the home town.
+
+The total is always rounded to the rupee. The bill prints on A4 in a standard Government of India layout with the five
+usual certificates (to be matched to the office's own form). The officer downloads an **.ltcbill** file; the accounts
+section opens it on the LTC Checker, decides any flagged item, and passes it into the **LTC register**, which warns
+about two home town LTCs in the same half of a block, two anywhere-in-India LTCs in a block, and leave encashed beyond
+60 days, and exports to Excel.
+
+**What it cannot know.** The app cannot see the service book. The LTCs already used and the leave already encashed are
+what the officer declares; the office checks them.
+
+**To confirm.** The class table, block years, number of LTCs, family rules, time limits and the DA table are in
+`src/rules/ltc/ltcRates.ts`, each with its source. Most come from secondary sources and are marked to confirm against
+the official orders. The DA table stops at 58% from 01.07.2025: for a later date the bill asks the office to check the
+DA.
+
+**Storage.** The LTC form is saved in the browser under its own key (`ltc.draft`) and the LTC register in its own
+database (`ltc-register`). Nothing is sent anywhere.
+
 ## On the web
 
 The app is published with GitHub Pages at **https://asur08.github.io/TA-Bill-Calculator/**. Every change to `main` is

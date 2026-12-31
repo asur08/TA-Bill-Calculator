@@ -45,6 +45,10 @@
   .printable-bill .note { font-size: 8pt; margin: 0 0 4pt; }
   .printable-bill .versions { font-size: 8pt; color: #333; margin: 0; }
 
+  /* ---- The LTC (and medical) claim: label and value pairs across the page ---- */
+  .printable-bill .pairs { display: grid; grid-template-columns: 11em 1fr 11em 1fr; gap: 1pt 8pt; margin: 4pt 0; }
+  .printable-bill .pairs dd { margin: 0; }
+
   /* ---- The office form: TA Bill for Tour ---- */
   .printable-bill { font-family: "Times New Roman", "Nirmala UI", "Mangal", "Noto Serif Devanagari", "FreeSerif", serif; font-size: 10pt; }
   .ta-form .ta-page { break-after: page; }
