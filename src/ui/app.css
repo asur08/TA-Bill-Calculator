@@ -145,3 +145,8 @@ td.differs { background: #fff6e0; outline: 2px solid #8a5a00; outline-offset: -2
 .screen-nav nav { padding-top: 0.5rem; border-top: 1px solid var(--line); }
 /* LTC and medical totals wrap each label and amount in a row; the row itself takes no space in the grid. */
 .total-row { display: contents; }
+/* CGHS code picker */
+.code-picker { position: relative; }
+.code-list { list-style: none; margin: 0.25rem 0 0; padding: 0; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--card); max-height: 16rem; overflow-y: auto; }
+.code-list li { padding: 0.6rem 0.75rem; cursor: pointer; min-height: 44px; }
+.code-list li[aria-selected='true'], .code-list li:hover { background: var(--accent); color: var(--accent-ink); }
