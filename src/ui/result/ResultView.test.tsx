@@ -112,12 +112,12 @@ describe('print and download', () => {
   test('Download PDF opens the print window with the file named after the officer and the tour, then puts the title back', async () => {
     let titleWhilePrinting = ''
     const print = vi.spyOn(window, 'print').mockImplementation(() => { titleWhilePrinting = document.title })
-    document.title = 'TA Bill Calculator'
+    document.title = 'Claims Calculator'
     view(test1Claim())
     await userEvent.click(screen.getByRole('button', { name: 'Download PDF' }))
     expect(print).toHaveBeenCalledTimes(1)
     expect(titleWhilePrinting).toBe('TA Bill - Test Officer - 18.01.2026')
-    expect(document.title).toBe('TA Bill Calculator')
+    expect(document.title).toBe('Claims Calculator')
     expect(screen.getByText(/choose "Save as PDF"/)).toBeInTheDocument()
   })
 

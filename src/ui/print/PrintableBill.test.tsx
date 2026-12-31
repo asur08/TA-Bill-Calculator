@@ -227,7 +227,7 @@ describe('the QR code on the printed bill (a setting)', () => {
     withQr(test1Claim())
     const img = screen.getByAltText('Claim QR code') as HTMLImageElement
     expect(img.src).toMatch(/^data:image\/svg\+xml/)
-    expect(screen.getByText(/scan this code with the TA Bill Calculator's Checker/)).toBeInTheDocument()
+    expect(screen.getByText(/scan this code with the Claims Calculator's TA Checker/)).toBeInTheDocument()
   })
 
   test('a team member\'s QR code note names the team', () => {

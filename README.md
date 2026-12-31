@@ -1,4 +1,6 @@
-# TA Bill Calculator — Stage 1
+# Claims Calculator (TA, LTC and Medical)
+
+Formerly "TA Bill Calculator". The web address stays https://asur08.github.io/TA-Bill-Calculator/ so saved links keep working.
 
 Works out **tour TA bills** under the CCS TA rules (DoE OM 19030/1/2017-E.IV dt 13.07.2017) for officers, and lets the
 accounts section **check and pass** them. Built for CBIC, Kochi.
